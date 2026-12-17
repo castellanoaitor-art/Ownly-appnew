@@ -1,0 +1,2206 @@
+<!DOCTYPE html>
+<html lang="es" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Ownly" />
+  <title>Ownly — Pasaporte Digital, Mercado y LensFix IA</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: { extend: { fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] } } }
+    };
+  </script>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .view-enter { animation: fadeSlideIn 0.2s ease-out; }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .pin-pulse { animation: pinPulse 1.8s infinite; }
+    @keyframes pinPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.55); }
+      50% { box-shadow: 0 0 0 10px rgba(79, 70, 229, 0); }
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 9999px; }
+  </style>
+</head>
+
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen antialiased selection:bg-indigo-500 selection:text-white">
+  <div class="flex min-h-screen">
+    <!-- BARRA LATERAL (ESCRITORIO) -->
+    <aside class="hidden lg:flex lg:flex-col lg:w-72 bg-white dark:bg-slate-900 border-r border-slate-200/80 dark:border-slate-800 fixed inset-y-0 left-0 z-30">
+      <div class="p-5 flex items-center justify-between border-b border-slate-100 dark:border-slate-800">
+        <button onclick="navigate('home')" class="flex items-center gap-2.5 group">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/25 group-hover:scale-105 transition-transform">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+          </div>
+          <div class="text-left">
+            <span class="font-extrabold text-lg tracking-tight block leading-none">Ownly</span>
+            <span class="text-[10px] font-semibold text-slate-400 tracking-widest uppercase">Pasaporte + Mercado</span>
+          </div>
+        </button>
+
+        <div class="flex items-center gap-1">
+          <button onclick="togglePrivacyMode()" id="desktop-privacy-btn" title="Modo Privacidad (ocultar importes)" class="p-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 transition-colors">
+            <i data-lucide="eye" class="w-4 h-4"></i>
+          </button>
+          <button onclick="toggleTheme()" title="Cambiar tema" class="p-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 transition-colors">
+            <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+            <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="p-4 flex-1 flex flex-col justify-between overflow-y-auto">
+        <nav class="space-y-1.5">
+          <button onclick="navigate('home')" id="nav-desk-home" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-bold transition-all">
+            <i data-lucide="layout-grid" class="w-4 h-4"></i><span>Mi Inventario</span>
+          </button>
+          <button onclick="navigate('market')" id="nav-desk-market" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-bold transition-all">
+            <span class="flex items-center gap-3"><i data-lucide="store" class="w-4 h-4"></i><span>Mercado Ownly</span></span>
+            <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300">P2P</span>
+          </button>
+          <button onclick="navigate('lensfix')" id="nav-desk-lensfix" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-bold transition-all">
+            <span class="flex items-center gap-3"><i data-lucide="scan-eye" class="w-4 h-4"></i><span>LensFix IA</span></span>
+            <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">IA</span>
+          </button>
+          <button onclick="navigate('add')" id="nav-desk-add" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-bold transition-all">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i><span>Entrada Mágica</span>
+          </button>
+          <button onclick="navigate('alerts')" id="nav-desk-alerts" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-sm font-bold transition-all">
+            <span class="flex items-center gap-3"><i data-lucide="bell" class="w-4 h-4"></i><span>Alertas y Seguro</span></span>
+            <span id="sidebar-alert-count" class="hidden px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-rose-500 text-white">0</span>
+          </button>
+          <button onclick="navigate('settings')" id="nav-desk-settings" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-bold transition-all">
+            <i data-lucide="settings" class="w-4 h-4"></i><span>Ajustes y Backup</span>
+          </button>
+        </nav>
+
+        <div class="mt-6 bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/60 rounded-2xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase text-slate-400">Valor Activo</span>
+            <span id="cloud-status-badge" class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span> Conectando
+            </span>
+          </div>
+          <p id="sidebar-total-val" class="text-xl font-extrabold tracking-tight">0 €</p>
+          <button onclick="exportInsurancePDF()" class="w-full py-2 px-3 rounded-xl bg-slate-900 dark:bg-indigo-600 hover:opacity-90 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-opacity">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Modo Seguro PDF
+          </button>
+          <button id="pwa-install-sidebar-btn" onclick="triggerPWAInstall()" class="hidden w-full py-2 px-3 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 hover:bg-indigo-100 dark:hover:bg-indigo-500/25 text-indigo-700 dark:text-indigo-300 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors">
+            <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> Instalar App
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- COLUMNA PRINCIPAL -->
+    <div class="flex-1 flex flex-col lg:pl-72 min-w-0">
+      <header class="lg:hidden sticky top-0 z-20 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-4 py-3 flex items-center justify-between">
+        <button onclick="navigate('home')" class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-sm">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+          </div>
+          <div class="text-left">
+            <span class="font-extrabold text-base tracking-tight block leading-none">Ownly</span>
+            <span id="mobile-cloud-status" class="text-[9px] font-bold text-amber-600 dark:text-amber-400">Conectando...</span>
+          </div>
+        </button>
+
+        <div class="flex items-center gap-1">
+          <button onclick="togglePrivacyMode()" id="mobile-privacy-btn" class="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Modo privacidad">
+            <i data-lucide="eye" class="w-4 h-4"></i>
+          </button>
+          <button onclick="toggleTheme()" class="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Cambiar tema">
+            <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+            <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+          </button>
+          <button onclick="navigate('alerts')" class="relative p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Alertas">
+            <i data-lucide="bell" class="w-4 h-4"></i>
+            <span id="mobile-alert-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500"></span>
+          </button>
+        </div>
+      </header>
+
+      <main id="view-root" class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-24 lg:pb-10"></main>
+    </div>
+  </div>
+
+  <!-- NAVEGACIÓN INFERIOR (MÓVIL) -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-1.5 py-1.5 grid grid-cols-5 gap-0.5">
+    <button onclick="navigate('home')" id="nav-mob-home" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-bold">
+      <i data-lucide="layout-grid" class="w-4 h-4 mb-0.5"></i><span>Objetos</span>
+    </button>
+    <button onclick="navigate('market')" id="nav-mob-market" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-bold">
+      <i data-lucide="store" class="w-4 h-4 mb-0.5"></i><span>Mercado</span>
+    </button>
+    <button onclick="navigate('add')" id="nav-mob-add" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-bold">
+      <div class="w-9 h-9 -mt-4 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/30">
+        <i data-lucide="plus" class="w-5 h-5"></i>
+      </div>
+      <span class="mt-0.5">Añadir</span>
+    </button>
+    <button onclick="navigate('lensfix')" id="nav-mob-lensfix" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-bold">
+      <i data-lucide="scan-eye" class="w-4 h-4 mb-0.5"></i><span>LensFix</span>
+    </button>
+    <button onclick="navigate('settings')" id="nav-mob-settings" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-bold">
+      <i data-lucide="settings" class="w-4 h-4 mb-0.5"></i><span>Ajustes</span>
+    </button>
+  </nav>
+
+  <!-- MODAL GLOBAL -->
+  <div id="global-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm" onclick="if(event.target === this) closeModal()">
+    <div id="global-modal-box" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl view-enter"></div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none max-w-xs w-full"></div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import { getAuth, signInAnonymously, signInWithCustomToken, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+    import { getFirestore, setLogLevel, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+    // =========================================================================
+    // 0. CONFIGURACIÓN FIREBASE DE PRODUCCIÓN
+    // =========================================================================
+    const OWNLY_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCbSBkBsylgxtPczDGrMYXytQxj5zJwF2I",
+      authDomain: "only-app-dd783.firebaseapp.com",
+      projectId: "only-app-dd783",
+      storageBucket: "only-app-dd783.firebasestorage.app",
+      messagingSenderId: "555486745479",
+      appId: "1:555486745479:web:ee1684c70ccf946e537922"
+    };
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'ownly-prod-v1';
+    const LOCAL_KEY = 'ownly_app_local_v5';
+    const CLEANUP_FLAG = 'ownly_clean_start_v5_applied';
+
+    let app = null, auth = null, db = null, currentUser = null;
+    let deferredInstallPrompt = null;
+    let unsubItems = null, unsubHousehold = null, unsubPolicies = null, unsubSettings = null, unsubMarket = null;
+
+    const CATEGORIES = {
+      'Electrónica': { icon: 'smartphone', color: 'text-indigo-600 dark:text-indigo-400', bg: 'bg-indigo-50 dark:bg-indigo-500/15', depRate: 0.22, chartColor: '#4F46E5' },
+      'Hogar':       { icon: 'home',       color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-50 dark:bg-emerald-500/15', depRate: 0.14, chartColor: '#10B981' },
+      'Movilidad':   { icon: 'bike',       color: 'text-amber-600 dark:text-amber-400',   bg: 'bg-amber-50 dark:bg-amber-500/15',   depRate: 0.18, chartColor: '#F59E0B' },
+      'Deporte':     { icon: 'dumbbell',   color: 'text-rose-600 dark:text-rose-400',     bg: 'bg-rose-50 dark:bg-rose-500/15',     depRate: 0.16, chartColor: '#F43F5E' },
+      'Moda':        { icon: 'shirt',      color: 'text-violet-600 dark:text-violet-400', bg: 'bg-violet-50 dark:bg-violet-500/15', depRate: 0.28, chartColor: '#8B5CF6' },
+      'Otros':       { icon: 'package',    color: 'text-slate-600 dark:text-slate-400',   bg: 'bg-slate-100 dark:bg-slate-800',     depRate: 0.15, chartColor: '#64748B' }
+    };
+
+    const DEMO_SCANS = [
+      { name: 'iPhone 16 Pro 256GB', brandModel: 'Apple A18 Pro · Titanio', category: 'Electrónica', store: 'Apple Store', price: 1219, purchaseDate: daysAgo(12), warrantyMonths: 36, returnDays: 30, serialNumber: 'DNQ8X29PL4', space: 'Personal' },
+      { name: 'TV LG OLED evo C4 55"', brandModel: 'LG OLED55C44LA 4K', category: 'Hogar', store: 'MediaMarkt', price: 1349, purchaseDate: daysAgo(45), warrantyMonths: 36, returnDays: 30, serialNumber: 'LG55C4-88210', space: 'Hogar Compartido' },
+      { name: 'Patinete Xiaomi 4 Pro', brandModel: 'Xiaomi Electric Scooter 4 Pro', category: 'Movilidad', store: 'El Corte Inglés', price: 699, purchaseDate: daysAgo(110), warrantyMonths: 36, returnDays: 15, serialNumber: 'XM4P-99021A', space: 'Personal' }
+    ];
+
+    const DEMO_EMAILS = [
+      { subject: 'Tu pedido Amazon: Cafetera De\'Longhi Magnifica S', from: 'auto-confirm@amazon.es', data: { name: 'Cafetera De\'Longhi Magnifica S', brandModel: 'ECAM22.110.B Automática', category: 'Hogar', store: 'Amazon', price: 329, purchaseDate: daysAgo(90), warrantyMonths: 36, returnDays: 30, serialNumber: 'DLG-22110-774', space: 'Hogar Compartido' } },
+      { subject: 'Factura PcComponentes — Sony WH-1000XM5', from: 'facturas@pccomponentes.com', data: { name: 'Auriculares Sony WH-1000XM5', brandModel: 'Sony ANC Bluetooth', category: 'Electrónica', store: 'PcComponentes', price: 349, purchaseDate: daysAgo(20), warrantyMonths: 36, returnDays: 30, serialNumber: 'SNY-XM5-00291', space: 'Personal' } }
+    ];
+
+    const DEMO_BARCODES = [
+      { name: 'Lavadora Bosch Serie 6 9kg', brandModel: 'Bosch WGG244Z0ES 1400rpm', category: 'Hogar', store: 'Leroy Merlin', price: 589, purchaseDate: daysAgo(210), warrantyMonths: 36, returnDays: 30, serialNumber: 'BSH-9KG-4410', space: 'Hogar Compartido' },
+      { name: 'Garmin Forerunner 265', brandModel: 'Garmin AMOLED GPS', category: 'Deporte', store: 'Decathlon', price: 449, purchaseDate: daysAgo(65), warrantyMonths: 36, returnDays: 60, serialNumber: 'GRM-265-7120', space: 'Personal' }
+    ];
+
+    const LENSFIX_DEMOS = {
+      lavadora: {
+        id: 'lavadora', label: 'Lavadora Bosch (Error E18)', severity: 'Fácil · 10 min', verdict: 'REPARABLE POR TI MISMO',
+        title: 'Error E18: Obstrucción en bomba de desagüe',
+        summary: 'El agua no evacua porque hay monedas, pelusas o un botón bloqueando la hélice del filtro inferior.',
+        diyCost: '0 €', techCost: '95 €', costSaved: 95,
+        pins: [
+          { n: 1, x: 75, y: 80, label: 'Tapa del filtro inferior', desc: 'Abre la compuerta inferior derecha haciendo palanca suave y coloca una toalla debajo.' },
+          { n: 2, x: 64, y: 82, label: 'Manguera de vaciado', desc: 'Saca el tubito negro, quita el tapón y deja caer el agua acumulada en un recipiente bajo.' },
+          { n: 3, x: 50, y: 48, label: 'Goma del tambor', desc: 'Revisa los pliegues de la goma por si quedaron horquillas o restos antes de reiniciar.' }
+        ],
+        materials: [{ name: 'Limpiador higienizante lavadoras Dr. Beckmann', price: '6,90 €' }, { name: 'Filtro de bomba Bosch Serie 6 (repuesto)', price: '18,50 €' }],
+        svg: `<svg viewBox="0 0 400 300" class="w-full h-full bg-slate-100 dark:bg-slate-800"><rect x="85" y="25" width="230" height="250" rx="18" fill="#ffffff" stroke="#cbd5e1" stroke-width="4"/><rect x="100" y="40" width="200" height="32" rx="8" fill="#e2e8f0"/><circle cx="200" cy="56" r="10" fill="#4f46e5"/><rect x="235" y="48" width="50" height="16" rx="4" fill="#0f172a"/><text x="260" y="60" text-anchor="middle" fill="#f43f5e" font-size="10" font-weight="bold">E18</text><circle cx="200" cy="155" r="64" fill="#e2e8f0" stroke="#94a3b8" stroke-width="8"/><circle cx="200" cy="155" r="46" fill="#bfdbfe" opacity="0.7"/><path d="M158 170 Q200 155 242 170 A46 46 0 0 1 158 170 Z" fill="#3b82f6" opacity="0.5"/><rect x="260" y="222" width="40" height="38" rx="6" fill="#f1f5f9" stroke="#6366f1" stroke-width="3" stroke-dasharray="4 2"/></svg>`
+      },
+      cafetera: {
+        id: 'cafetera', label: 'Cafetera De\'Longhi (Sin presión)', severity: 'Fácil · 15 min', verdict: 'MANTENIMIENTO PREVENTIVO',
+        title: 'Cal acumulada en el infusor y circuito',
+        summary: 'El café sale frío o gota a gota por obstrucción de cal en la boquilla y el grupo infusor extraíble.',
+        diyCost: '8 €', techCost: '85 €', costSaved: 77,
+        pins: [
+          { n: 1, x: 76, y: 36, label: 'Depósito de agua', desc: 'Añade 100 ml de descalcificador EcoDecalk y rellena hasta la marca MAX.' },
+          { n: 2, x: 46, y: 54, label: 'Boquilla dispensadora', desc: 'Limpia los dos orificios de salida con un cepillo fino y ejecuta un ciclo de enjuague.' },
+          { n: 3, x: 46, y: 80, label: 'Bandeja y grupo infusor', desc: 'Extrae el infusor lateral y acláralo solo con agua tibia (nunca con jabón).' }
+        ],
+        materials: [{ name: 'Descalcificador De\'Longhi EcoDecalk 500ml', price: '11,90 €' }, { name: 'Filtro de agua De\'Longhi DLSC002', price: '10,50 €' }],
+        svg: `<svg viewBox="0 0 400 300" class="w-full h-full bg-slate-100 dark:bg-slate-800"><rect x="105" y="30" width="190" height="240" rx="16" fill="#1e293b"/><rect x="250" y="45" width="38" height="145" rx="8" fill="#bae6fd" opacity="0.8"/><rect x="120" y="45" width="115" height="45" rx="8" fill="#334155"/><circle cx="145" cy="67" r="7" fill="#ef4444"/><circle cx="175" cy="67" r="7" fill="#94a3b8"/><rect x="155" y="135" width="56" height="28" rx="6" fill="#64748b"/><rect x="125" y="220" width="150" height="32" rx="6" fill="#94a3b8"/><rect x="165" y="185" width="36" height="34" rx="5" fill="#f8fafc"/></svg>`
+      },
+      patinete: {
+        id: 'patinete', label: 'Patinete Xiaomi (Freno roza)', severity: 'Media · 12 min', verdict: 'AJUSTE MECÁNICO RÁPIDO',
+        title: 'Pinza de freno de disco desalineada',
+        summary: 'El roce metálico al girar la rueda trasera se debe a que la pinza se desplazó 1 mm tras un bache.',
+        diyCost: '0 €', techCost: '45 €', costSaved: 45,
+        pins: [
+          { n: 1, x: 30, y: 72, label: 'Tornillos Allen de la pinza', desc: 'Afloja media vuelta los dos tornillos Allen de 4 mm para que la pinza quede libre.' },
+          { n: 2, x: 58, y: 24, label: 'Maneta de freno', desc: 'Mantén pulsada la maneta de freno con fuerza para autocentrar la pinza sobre el disco.' },
+          { n: 3, x: 35, y: 78, label: 'Reapriete progresivo', desc: 'Sin soltar la maneta, vuelve a apretar ambos tornillos alternándolos poco a poco.' }
+        ],
+        materials: [{ name: 'Juego llaves Allen métricas 2-8mm', price: '7,95 €' }, { name: 'Pastillas freno Xiaomi 4 Pro', price: '9,50 €' }],
+        svg: `<svg viewBox="0 0 400 300" class="w-full h-full bg-slate-100 dark:bg-slate-800"><line x1="120" y1="215" x2="275" y2="215" stroke="#334155" stroke-width="14" stroke-linecap="round"/><line x1="270" y1="210" x2="235" y2="65" stroke="#475569" stroke-width="10" stroke-linecap="round"/><line x1="210" y1="65" x2="265" y2="65" stroke="#0f172a" stroke-width="9" stroke-linecap="round"/><circle cx="115" cy="220" r="34" fill="none" stroke="#0f172a" stroke-width="10"/><circle cx="115" cy="220" r="16" fill="#cbd5e1" stroke="#6366f1" stroke-width="3"/><circle cx="285" cy="220" r="34" fill="none" stroke="#0f172a" stroke-width="10"/></svg>`
+      },
+      iphone: {
+        id: 'iphone', label: 'iPhone 16 Pro (Carga lenta)', severity: 'Muy fácil · 5 min', verdict: 'LIMPIEZA SEGURA',
+        title: 'Pelusa compactada en el puerto USB-C',
+        summary: 'El cable no hace "clic" completo porque la pelusa del bolsillo impide que los pines hagan buen contacto.',
+        diyCost: '0 €', techCost: '59 €', costSaved: 59,
+        pins: [
+          { n: 1, x: 50, y: 86, label: 'Puerto USB-C inferior', desc: 'Apaga el teléfono y retira la pelusa con un palillo de madera o plástico (nunca metal).' },
+          { n: 2, x: 50, y: 50, label: 'Comprobación de batería', desc: 'Verifica en Ajustes > Batería que la Carga Optimizada no esté limitando al 80%.' }
+        ],
+        materials: [{ name: 'Kit limpieza precisión USB-C antiestático', price: '8,90 €' }, { name: 'Cable USB-C certificado 60W trenzado', price: '12,99 €' }],
+        svg: `<svg viewBox="0 0 400 300" class="w-full h-full bg-slate-100 dark:bg-slate-800"><rect x="145" y="22" width="110" height="248" rx="22" fill="#0f172a" stroke="#64748b" stroke-width="5"/><rect x="155" y="34" width="90" height="224" rx="14" fill="#1e293b"/><rect x="182" y="42" width="36" height="10" rx="5" fill="#020617"/><rect x="184" y="256" width="32" height="8" rx="4" fill="#6366f1"/><path d="M198 122 L188 150 L200 150 L194 176 L214 142 L201 142 Z" fill="#10b981"/></svg>`
+      }
+    };
+
+    // =========================================================================
+    // 1. UTILIDADES
+    // =========================================================================
+    function daysAgo(n) {
+      const d = new Date();
+      d.setDate(d.getDate() - n);
+      return d.toISOString().split('T')[0];
+    }
+
+    function formatDateES(dateStr) {
+      if (!dateStr) return '—';
+      const d = new Date(dateStr + (dateStr.length === 10 ? 'T00:00:00' : ''));
+      if (isNaN(d.getTime())) return dateStr;
+      return d.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    function formatEUR(amount, respectPrivacy = true) {
+      if (respectPrivacy && state.settings.privacyMode) return '•••• €';
+      const num = Number(amount) || 0;
+      return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: num % 1 === 0 ? 0 : 2 }).format(num);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function getWarrantyInfo(item) {
+      const purchase = new Date((item.purchaseDate || daysAgo(0)) + 'T00:00:00');
+      const months = Number(item.warrantyMonths) || 36;
+      const returnDays = Number(item.returnDays) || 30;
+      const warrantyEnd = new Date(purchase);
+      warrantyEnd.setMonth(warrantyEnd.getMonth() + months);
+      const returnEnd = new Date(purchase);
+      returnEnd.setDate(returnEnd.getDate() + returnDays);
+
+      const now = new Date();
+      const totalMs = Math.max(1, warrantyEnd - purchase);
+      const elapsedMs = Math.max(0, now - purchase);
+      const daysLeft = Math.ceil((warrantyEnd - now) / 86400000);
+      const returnDaysLeft = Math.ceil((returnEnd - now) / 86400000);
+      const progressPct = Math.min(100, Math.max(0, Math.round((elapsedMs / totalMs) * 100)));
+
+      return {
+        warrantyEndStr: warrantyEnd.toISOString().split('T')[0],
+        returnEndStr: returnEnd.toISOString().split('T')[0],
+        daysLeft,
+        returnDaysLeft,
+        progressPct,
+        isActive: daysLeft > 0,
+        isExpiringSoon: daysLeft > 0 && daysLeft <= 45,
+        isReturnActive: returnDaysLeft >= 0
+      };
+    }
+
+    function getCurrentValue(item) {
+      const price = Number(item.price) || 0;
+      const cat = CATEGORIES[item.category] || CATEGORIES['Otros'];
+      const purchase = new Date((item.purchaseDate || daysAgo(0)) + 'T00:00:00');
+      const years = Math.max(0, (Date.now() - purchase.getTime()) / (365.25 * 86400000));
+      const floor = price * 0.25;
+      return Math.round(Math.max(floor, price * Math.pow(1 - cat.depRate, years)));
+    }
+
+    function getMaintenanceDue(item) {
+      const defaults = {
+        'Hogar': { task: 'Limpieza de filtros / descalcificación', everyDays: 90 },
+        'Movilidad': { task: 'Revisar presión de ruedas y frenos', everyDays: 45 },
+        'Electrónica': { task: 'Limpieza de puertos y revisión de batería', everyDays: 120 },
+        'Deporte': { task: 'Revisión de desgaste y limpieza general', everyDays: 90 }
+      };
+      const cfg = defaults[item.category];
+      if (!cfg || item.status === 'Vendido') return null;
+      const lastDate = item.lastMaintenanceDate || item.purchaseDate || daysAgo(0);
+      const next = new Date(lastDate + 'T00:00:00');
+      next.setDate(next.getDate() + cfg.everyDays);
+      const daysUntil = Math.ceil((next - new Date()) / 86400000);
+      return { task: cfg.task, everyDays: cfg.everyDays, nextDateStr: next.toISOString().split('T')[0], daysUntil, isDue: daysUntil <= 10 };
+    }
+
+    // =========================================================================
+    // 2. ESTADO GLOBAL (SIEMPRE EMPIEZA DE CERO)
+    // =========================================================================
+    const state = {
+      view: 'home',
+      homeTab: 'objects',
+      selectedItemId: null,
+      editingItemId: null,
+      addTab: 'scan',
+      search: '',
+      marketSearch: '',
+      marketCategory: 'Todas',
+      marketSort: 'recent',
+      filterSpace: 'Todos',
+      filterCategory: 'Todas',
+      items: [],
+      personalItems: [],
+      householdItems: [],
+      marketListings: [],
+      policies: [],
+      cloudMode: 'connecting',
+      settings: {
+        theme: 'light',
+        privacyMode: false,
+        ownerName: 'Usuario Ownly',
+        householdCode: '',
+        demoCleared: true
+      },
+      lensfix: {
+        selectedItemId: '',
+        activeDemo: 'lavadora',
+        activePin: 1,
+        customImage: null,
+        customResult: null,
+        loading: false,
+        symptom: ''
+      },
+      draftForm: {
+        name: '', brandModel: '', category: 'Electrónica', store: '', price: '',
+        purchaseDate: daysAgo(0), warrantyMonths: 36, returnDays: 30,
+        serialNumber: '', space: 'Personal', notes: '', receiptImage: ''
+      }
+    };
+
+    let activeDepChart = null;
+    let activeCatChart = null;
+
+    // =========================================================================
+    // 3. PERSISTENCIA LOCAL + FIREBASE EN TIEMPO REAL
+    // =========================================================================
+    function loadLocalState() {
+      try {
+        // Limpieza única de claves antiguas o datos de ejemplo heredados
+        if (!localStorage.getItem(CLEANUP_FLAG)) {
+          Object.keys(localStorage).forEach((key) => {
+            if (key.startsWith('ownly_')) localStorage.removeItem(key);
+          });
+          localStorage.setItem(CLEANUP_FLAG, '1');
+          state.items = [];
+          state.marketListings = [];
+          state.policies = [];
+          applyTheme();
+          return;
+        }
+
+        const raw = localStorage.getItem(LOCAL_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.items = Array.isArray(parsed.items) ? parsed.items : [];
+          state.marketListings = Array.isArray(parsed.marketListings) ? parsed.marketListings : [];
+          state.policies = Array.isArray(parsed.policies) ? parsed.policies : [];
+          state.settings = { ...state.settings, ...(parsed.settings || {}) };
+        }
+      } catch {}
+      applyTheme();
+    }
+
+    function saveLocalState() {
+      try {
+        localStorage.setItem(LOCAL_KEY, JSON.stringify({
+          items: state.items,
+          marketListings: state.marketListings,
+          policies: state.policies,
+          settings: state.settings
+        }));
+      } catch {}
+    }
+
+    function updateCloudBadges() {
+      const desk = document.getElementById('cloud-status-badge');
+      const mob = document.getElementById('mobile-cloud-status');
+      if (state.cloudMode === 'cloud') {
+        if (desk) {
+          desk.className = 'inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300';
+          desk.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> En la nube';
+        }
+        if (mob) { mob.className = 'text-[9px] font-bold text-emerald-600 dark:text-emerald-400'; mob.textContent = 'En la nube'; }
+      } else if (state.cloudMode === 'local') {
+        if (desk) {
+          desk.className = 'inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300';
+          desk.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span> Modo Local';
+        }
+        if (mob) { mob.className = 'text-[9px] font-bold text-slate-500'; mob.textContent = 'Modo Local'; }
+      }
+    }
+
+    function mergeAllItems() {
+      const map = new Map();
+      state.personalItems.forEach(i => map.set(i.id, i));
+      state.householdItems.forEach(i => map.set(i.id, i));
+      state.items = Array.from(map.values()).sort((a, b) => (b.purchaseDate || '').localeCompare(a.purchaseDate || ''));
+      saveLocalState();
+      render();
+    }
+
+    function stopCloudListeners() {
+      if (unsubItems) { unsubItems(); unsubItems = null; }
+      if (unsubHousehold) { unsubHousehold(); unsubHousehold = null; }
+      if (unsubPolicies) { unsubPolicies(); unsubPolicies = null; }
+      if (unsubSettings) { unsubSettings(); unsubSettings = null; }
+      if (unsubMarket) { unsubMarket(); unsubMarket = null; }
+    }
+
+    function fallbackToLocal() {
+      stopCloudListeners();
+      db = null;
+      state.cloudMode = 'local';
+      updateCloudBadges();
+      render();
+    }
+
+    async function initCloud() {
+      try {
+        const cfg = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : OWNLY_FIREBASE_CONFIG;
+        if (!cfg || !cfg.apiKey) { fallbackToLocal(); return; }
+        app = initializeApp(cfg);
+        auth = getAuth(app);
+        db = getFirestore(app);
+        setLogLevel('silent');
+
+        onAuthStateChanged(auth, async (user) => {
+          currentUser = user;
+          if (!user) return;
+          try {
+            const probeRef = doc(db, 'artifacts', appId, 'users', user.uid, 'settings', 'prefs');
+            await Promise.race([
+              getDoc(probeRef),
+              new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 3500))
+            ]);
+            state.cloudMode = 'cloud';
+            updateCloudBadges();
+            subscribeToCloudData(user.uid);
+          } catch {
+            fallbackToLocal();
+          }
+        });
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+      } catch {
+        fallbackToLocal();
+      }
+    }
+
+    function subscribeToCloudData(uid) {
+      stopCloudListeners();
+      if (!db) return;
+
+      const itemsCol = collection(db, 'artifacts', appId, 'users', uid, 'items');
+      unsubItems = onSnapshot(itemsCol, (snap) => {
+        const list = [];
+        snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+        state.personalItems = list;
+        mergeAllItems();
+      }, () => fallbackToLocal());
+
+      const polCol = collection(db, 'artifacts', appId, 'users', uid, 'policies');
+      unsubPolicies = onSnapshot(polCol, (snap) => {
+        const list = [];
+        snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+        state.policies = list;
+        saveLocalState();
+        if (state.view === 'alerts') render();
+      }, () => {});
+
+      const setRef = doc(db, 'artifacts', appId, 'users', uid, 'settings', 'prefs');
+      unsubSettings = onSnapshot(setRef, (snap) => {
+        if (snap.exists()) {
+          const prevCode = state.settings.householdCode;
+          state.settings = { ...state.settings, ...snap.data(), demoCleared: true };
+          applyTheme();
+          if (state.settings.householdCode !== prevCode) subscribeHousehold();
+          render();
+        }
+      }, () => {});
+
+      subscribeHousehold();
+      subscribeMarket();
+    }
+
+    function subscribeHousehold() {
+      if (unsubHousehold) { unsubHousehold(); unsubHousehold = null; }
+      const code = (state.settings.householdCode || '').trim().toUpperCase();
+      if (!db || !code) { state.householdItems = []; mergeAllItems(); return; }
+
+      const hhCol = collection(db, 'artifacts', appId, 'public', 'data', 'household_items');
+      unsubHousehold = onSnapshot(hhCol, (snap) => {
+        const list = [];
+        snap.forEach(d => {
+          const data = d.data();
+          if (data.householdCode === code) list.push({ id: d.id, ...data });
+        });
+        state.householdItems = list;
+        mergeAllItems();
+      }, () => {});
+    }
+
+    function subscribeMarket() {
+      if (unsubMarket) { unsubMarket(); unsubMarket = null; }
+      if (!db) return;
+      const mCol = collection(db, 'artifacts', appId, 'public', 'data', 'market_listings');
+      unsubMarket = onSnapshot(mCol, (snap) => {
+        const list = [];
+        snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+        state.marketListings = list.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+        saveLocalState();
+        if (state.view === 'market') render();
+      }, () => {});
+    }
+
+    async function saveItemToCloud(item) {
+      const clean = JSON.parse(JSON.stringify(item));
+      const idx = state.items.findIndex(i => i.id === clean.id);
+      if (idx >= 0) state.items[idx] = clean; else state.items.unshift(clean);
+      saveLocalState();
+
+      if (db && currentUser && state.cloudMode === 'cloud') {
+        try {
+          if (clean.space === 'Hogar Compartido' && state.settings.householdCode) {
+            clean.householdCode = state.settings.householdCode.trim().toUpperCase();
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'household_items', clean.id), clean);
+          } else {
+            await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'items', clean.id), clean);
+          }
+        } catch {}
+      }
+      render();
+    }
+
+    async function publishToMarket(listing) {
+      const clean = JSON.parse(JSON.stringify(listing));
+      const idx = state.marketListings.findIndex(m => m.id === clean.id);
+      if (idx >= 0) state.marketListings[idx] = clean; else state.marketListings.unshift(clean);
+      saveLocalState();
+      if (db && currentUser && state.cloudMode === 'cloud') {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'market_listings', clean.id), clean);
+        } catch {}
+      }
+      render();
+    }
+
+    async function removeFromMarket(listingId) {
+      state.marketListings = state.marketListings.filter(m => m.id !== listingId);
+      saveLocalState();
+      if (db && currentUser && state.cloudMode === 'cloud') {
+        try {
+          await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'market_listings', listingId));
+        } catch {}
+      }
+      render();
+    }
+
+    async function deleteItemFromCloud(id) {
+      const item = state.items.find(i => i.id === id);
+      state.items = state.items.filter(i => i.id !== id);
+      saveLocalState();
+      if (db && currentUser && state.cloudMode === 'cloud') {
+        try {
+          if (item?.householdCode) {
+            await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'household_items', id));
+          } else {
+            await deleteDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'items', id));
+          }
+        } catch {}
+      }
+      render();
+    }
+
+    async function saveSettingsToCloud() {
+      saveLocalState();
+      if (db && currentUser && state.cloudMode === 'cloud') {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'settings', 'prefs'), state.settings, { merge: true });
+        } catch {}
+      }
+    }
+
+    async function savePolicyToCloud(pol) {
+      state.policies.unshift(pol);
+      saveLocalState();
+      if (db && currentUser && state.cloudMode === 'cloud') {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'policies', pol.id), pol);
+        } catch {}
+      }
+      render();
+    }
+
+    async function publishPublicPassport(item) {
+      const w = getWarrantyInfo(item);
+      const payload = {
+        id: item.id,
+        name: item.name,
+        brandModel: item.brandModel || '',
+        category: item.category,
+        store: item.store || '',
+        purchaseDate: item.purchaseDate,
+        warrantyEndStr: w.warrantyEndStr,
+        warrantyActive: w.isActive,
+        daysLeft: w.daysLeft,
+        serialMasked: item.serialNumber ? '•••' + item.serialNumber.slice(-4) : 'Verificado',
+        repairsCount: (item.repairs || []).length,
+        repairs: (item.repairs || []).slice(0, 5),
+        updatedAt: new Date().toISOString()
+      };
+      if (db && currentUser && state.cloudMode === 'cloud') {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'passports', item.id), payload);
+        } catch {}
+      }
+      return payload;
+    }
+
+    // =========================================================================
+    // 4. LLAMADA INTELIGENTE A GEMINI (/api/gemini EN PRODUCCIÓN)
+    // =========================================================================
+    async function callGemini(parts, jsonMode = true) {
+      const body = {
+        contents: [{ role: 'user', parts }],
+        generationConfig: jsonMode ? { responseMimeType: 'application/json' } : {}
+      };
+      const res = await fetch('/api/gemini', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || 'Servicio IA no disponible en modo vista previa (actívalo desplegando en Vercel).');
+      }
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      return jsonMode ? JSON.parse(text) : text;
+    }
+
+    function compressImage(file, maxW = 1100, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = reject;
+          img.onload = () => {
+            const scale = Math.min(1, maxW / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // =========================================================================
+    // 5. NAVEGACIÓN, TEMA, PRIVACIDAD, TOAST Y MODALES
+    // =========================================================================
+    function applyTheme() {
+      document.documentElement.classList.toggle('dark', state.settings.theme === 'dark');
+      const eyeIcon = state.settings.privacyMode ? 'eye-off' : 'eye';
+      ['desktop-privacy-btn', 'mobile-privacy-btn'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = `<i data-lucide="${eyeIcon}" class="w-4 h-4"></i>`;
+      });
+    }
+
+    window.toggleTheme = () => {
+      state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+      saveSettingsToCloud();
+      render();
+    };
+
+    window.togglePrivacyMode = () => {
+      state.settings.privacyMode = !state.settings.privacyMode;
+      applyTheme();
+      saveSettingsToCloud();
+      showToast(state.settings.privacyMode ? 'Modo Privacidad activado (importes ocultos)' : 'Importes visibles de nuevo');
+      render();
+    };
+
+    window.navigate = (view, param = null) => {
+      state.view = view;
+      if (view === 'detail' && param) state.selectedItemId = param;
+      if (view === 'lensfix' && param) state.lensfix.selectedItemId = param;
+      if (view === 'add' && !param) {
+        state.editingItemId = null;
+        state.draftForm = { name: '', brandModel: '', category: 'Electrónica', store: '', price: '', purchaseDate: daysAgo(0), warrantyMonths: 36, returnDays: 30, serialNumber: '', space: 'Personal', notes: '', receiptImage: '' };
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      render();
+    };
+
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = type === 'error' ? 'bg-rose-600 text-white' : type === 'success' ? 'bg-emerald-600 text-white' : 'bg-slate-900 dark:bg-white text-white dark:text-slate-900';
+      el.className = `${colors} px-4 py-3 rounded-2xl shadow-xl text-xs font-bold pointer-events-auto view-enter`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 3400);
+    }
+
+    function openModal(html) {
+      document.getElementById('global-modal-box').innerHTML = html;
+      document.getElementById('global-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    window.closeModal = () => {
+      document.getElementById('global-modal').classList.add('hidden');
+    };
+
+    function getAlertsSummary() {
+      const alerts = [];
+      state.items.filter(i => i.status !== 'Vendido').forEach(item => {
+        const w = getWarrantyInfo(item);
+        if (w.isReturnActive && w.returnDaysLeft <= 7) {
+          alerts.push({ type: 'return', urgency: 'high', item, title: `Devolución expira en ${w.returnDaysLeft} días`, desc: `${item.name} (${item.store})` });
+        }
+        if (w.isExpiringSoon) {
+          alerts.push({ type: 'warranty', urgency: 'medium', item, title: `Garantía vence en ${w.daysLeft} días`, desc: `${item.name} — hasta ${formatDateES(w.warrantyEndStr)}` });
+        }
+        if (item.loan && item.loan.person) {
+          alerts.push({ type: 'loan', urgency: 'high', item, title: `Prestado a ${item.loan.person}`, desc: `${item.name} · Devolver ${formatDateES(item.loan.dueDate)}` });
+        }
+        const m = getMaintenanceDue(item);
+        if (m && m.isDue) {
+          alerts.push({ type: 'care', urgency: 'low', item, title: `Cuidado recomendado`, desc: `${item.name}: ${m.task}` });
+        }
+      });
+      return alerts;
+    }
+
+    function updateNavHighlights() {
+      const views = ['home', 'market', 'lensfix', 'add', 'alerts', 'settings'];
+      views.forEach(v => {
+        const active = state.view === v || (state.view === 'detail' && v === 'home');
+        const d = document.getElementById(`nav-desk-${v}`);
+        if (d) d.className = active
+          ? 'w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-bold bg-indigo-600 text-white shadow-md shadow-indigo-500/25 transition-all'
+          : 'w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all';
+        const m = document.getElementById(`nav-mob-${v}`);
+        if (m && v !== 'add') m.className = active
+          ? 'flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-bold text-indigo-600 dark:text-indigo-400'
+          : 'flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-bold text-slate-400';
+      });
+
+      const activeItems = state.items.filter(i => i.status !== 'Vendido');
+      const totalVal = activeItems.reduce((acc, it) => acc + getCurrentValue(it), 0);
+      const sideVal = document.getElementById('sidebar-total-val');
+      if (sideVal) sideVal.textContent = formatEUR(totalVal);
+
+      const alertsCount = getAlertsSummary().length;
+      const sideCount = document.getElementById('sidebar-alert-count');
+      const mobDot = document.getElementById('mobile-alert-dot');
+      if (sideCount) {
+        sideCount.textContent = alertsCount;
+        sideCount.classList.toggle('hidden', alertsCount === 0);
+      }
+      if (mobDot) mobDot.classList.toggle('hidden', alertsCount === 0);
+    }
+
+    // =========================================================================
+    // 6. VISTAS PRINCIPALES
+    // =========================================================================
+    function render() {
+      updateNavHighlights();
+      const root = document.getElementById('view-root');
+      if (!root) return;
+
+      if (state.view === 'home') root.innerHTML = renderHomeView();
+      else if (state.view === 'detail') root.innerHTML = renderDetailView();
+      else if (state.view === 'market') root.innerHTML = renderMarketView();
+      else if (state.view === 'lensfix') root.innerHTML = renderLensFixView();
+      else if (state.view === 'add') root.innerHTML = renderAddView();
+      else if (state.view === 'alerts') root.innerHTML = renderAlertsView();
+      else if (state.view === 'settings') root.innerHTML = renderSettingsView();
+
+      lucide.createIcons();
+      if (state.view === 'home' && state.homeTab === 'analytics') initCategoryChart();
+      if (state.view === 'detail') initDepreciationChart();
+    }
+
+    function renderHomeView() {
+      const activeItems = state.items.filter(i => i.status !== 'Vendido');
+      const soldItems = state.items.filter(i => i.status === 'Vendido');
+      const totalCurrent = activeItems.reduce((s, i) => s + getCurrentValue(i), 0);
+      const totalBought = activeItems.reduce((s, i) => s + (Number(i.price) || 0), 0);
+      const totalSaved = state.items.reduce((s, i) => s + (i.repairs || []).reduce((r, x) => r + (Number(x.saved) || 0), 0), 0);
+      const totalSold = soldItems.reduce((s, i) => s + (Number(i.soldPrice) || 0), 0);
+      const activeWarranties = activeItems.filter(i => getWarrantyInfo(i).isActive).length;
+
+      const filtered = state.items.filter(i => {
+        const q = state.search.toLowerCase();
+        const matchQ = !q || i.name.toLowerCase().includes(q) || (i.brandModel || '').toLowerCase().includes(q) || (i.store || '').toLowerCase().includes(q);
+        const matchSpace = state.filterSpace === 'Todos' || i.space === state.filterSpace;
+        const matchCat = state.filterCategory === 'Todas' || i.category === state.filterCategory;
+        return matchQ && matchSpace && matchCat;
+      });
+
+      const dueCares = activeItems.map(item => ({ item, care: getMaintenanceDue(item) })).filter(x => x.care).sort((a, b) => a.care.daysUntil - b.care.daysUntil);
+
+      return `
+        <div class="space-y-5 view-enter">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Mi Inventario</h1>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Pasaporte digital, garantías activas y cuidados preventivos.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="navigate('market')" class="px-3.5 py-2.5 rounded-2xl bg-violet-50 dark:bg-violet-500/15 text-violet-700 dark:text-violet-300 text-xs font-bold inline-flex items-center gap-1.5 hover:bg-violet-100 transition-colors">
+                <i data-lucide="store" class="w-4 h-4"></i> Mercado
+              </button>
+              <button onclick="navigate('add')" class="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-md shadow-indigo-500/25 transition-colors">
+                <i data-lucide="plus" class="w-4 h-4"></i> Nuevo Objeto
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-4">
+              <span class="text-[11px] font-bold uppercase text-slate-400">Patrimonio Activo</span>
+              <p class="text-xl sm:text-2xl font-extrabold mt-1">${formatEUR(totalCurrent)}</p>
+              <span class="text-[11px] text-slate-400">Compra: ${formatEUR(totalBought)}</span>
+            </div>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-4">
+              <span class="text-[11px] font-bold uppercase text-slate-400">En Garantía</span>
+              <p class="text-xl sm:text-2xl font-extrabold mt-1 text-indigo-600 dark:text-indigo-400">${activeWarranties} <span class="text-xs font-semibold text-slate-400">/ ${activeItems.length}</span></p>
+              <span class="text-[11px] text-slate-400">Cobertura protegida</span>
+            </div>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-4">
+              <span class="text-[11px] font-bold uppercase text-slate-400">Ahorro LensFix</span>
+              <p class="text-xl sm:text-2xl font-extrabold mt-1 text-emerald-600 dark:text-emerald-400">${formatEUR(totalSaved)}</p>
+              <span class="text-[11px] text-slate-400">En técnicos evitados</span>
+            </div>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-4">
+              <span class="text-[11px] font-bold uppercase text-slate-400">Recuperado</span>
+              <p class="text-xl sm:text-2xl font-extrabold mt-1 text-violet-600 dark:text-violet-400">${formatEUR(totalSold)}</p>
+              <span class="text-[11px] text-slate-400">${soldItems.length} vendidos</span>
+            </div>
+          </div>
+
+          <div class="inline-flex bg-slate-200/70 dark:bg-slate-800 p-1 rounded-2xl gap-1">
+            ${[
+              { id: 'objects', label: 'Objetos', icon: 'package' },
+              { id: 'analytics', label: 'Analítica', icon: 'pie-chart' },
+              { id: 'care', label: 'Cuidados', icon: 'wrench' }
+            ].map(t => `
+              <button onclick="setHomeTab('${t.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all ${state.homeTab === t.id ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500 hover:text-slate-700'}">
+                <i data-lucide="${t.icon}" class="w-3.5 h-3.5"></i> ${t.label}
+              </button>
+            `).join('')}
+          </div>
+
+          ${state.homeTab === 'objects' ? `
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <div class="relative flex-1">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="global-search-input" type="text" value="${escapeHtml(state.search)}" oninput="setSearch(this.value)" placeholder="Buscar por nombre, marca o tienda... (pulsa /)" class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <select onchange="setFilterSpace(this.value)" class="px-3.5 py-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold">
+                ${['Todos', 'Personal', 'Hogar Compartido'].map(s => `<option value="${s}" ${state.filterSpace === s ? 'selected' : ''}>${s}</option>`).join('')}
+              </select>
+              <select onchange="setFilterCategory(this.value)" class="px-3.5 py-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold">
+                <option value="Todas">Todas las categorías</option>
+                ${Object.keys(CATEGORIES).map(c => `<option value="${c}" ${state.filterCategory === c ? 'selected' : ''}>${c}</option>`).join('')}
+              </select>
+            </div>
+
+            ${filtered.length === 0 ? `
+              <div class="bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 rounded-3xl p-10 text-center space-y-3">
+                <i data-lucide="package-plus" class="w-10 h-10 text-indigo-400 mx-auto"></i>
+                <p class="font-bold text-slate-700 dark:text-slate-200">${state.items.length === 0 ? 'Tu inventario está vacío y listo para empezar' : 'No hay objetos que coincidan con el filtro'}</p>
+                <p class="text-xs text-slate-400 max-w-md mx-auto">${state.items.length === 0 ? 'Añade tus compras escaneando un ticket, pegando un correo o rellenando la ficha en segundos.' : 'Prueba a limpiar los filtros o el buscador.'}</p>
+                <button onclick="navigate('add')" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Añadir mi primer objeto</button>
+              </div>
+            ` : `
+              <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                ${filtered.map(item => {
+                  const cat = CATEGORIES[item.category] || CATEGORIES['Otros'];
+                  const w = getWarrantyInfo(item);
+                  const curVal = getCurrentValue(item);
+                  const isSold = item.status === 'Vendido';
+                  return `
+                    <div onclick="navigate('detail', '${item.id}')" class="cursor-pointer group bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 rounded-3xl p-4 transition-all flex flex-col justify-between gap-3">
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center gap-3 min-w-0">
+                          <div class="w-11 h-11 rounded-2xl ${cat.bg} ${cat.color} flex items-center justify-center shrink-0">
+                            <i data-lucide="${cat.icon}" class="w-5 h-5"></i>
+                          </div>
+                          <div class="min-w-0">
+                            <h3 class="font-extrabold text-sm truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">${escapeHtml(item.name)}</h3>
+                            <p class="text-xs text-slate-400 truncate">${escapeHtml(item.brandModel || item.store || item.category)}</p>
+                          </div>
+                        </div>
+                        ${isSold
+                          ? `<span class="shrink-0 text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300">Vendido</span>`
+                          : w.isActive
+                            ? `<span class="shrink-0 text-[10px] font-extrabold px-2.5 py-1 rounded-full ${w.isExpiringSoon ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'}">${w.daysLeft}d garantía</span>`
+                            : `<span class="shrink-0 text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 dark:bg-slate-800">Sin garantía</span>`
+                        }
+                      </div>
+
+                      ${!isSold ? `
+                        <div>
+                          <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                            <span>Cobertura transcurrida</span>
+                            <span>${w.progressPct}%</span>
+                          </div>
+                          <div class="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                            <div class="h-full rounded-full ${w.isActive ? 'bg-indigo-600' : 'bg-slate-400'}" style="width:${w.progressPct}%"></div>
+                          </div>
+                        </div>
+                      ` : ''}
+
+                      <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                        <span class="text-slate-400">${escapeHtml(item.space || 'Personal')} · ${formatDateES(item.purchaseDate)}</span>
+                        <span class="font-extrabold">${isSold ? `Vend. ${formatEUR(item.soldPrice)}` : `${formatEUR(curVal)} <span class="text-[11px] font-normal text-slate-400">/ ${formatEUR(item.price)}</span>`}</span>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          ` : state.homeTab === 'analytics' ? `
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5">
+                <h2 class="font-extrabold text-sm mb-3">Valor actual por categoría</h2>
+                <div class="h-64"><canvas id="category-chart"></canvas></div>
+              </div>
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-3">
+                <h2 class="font-extrabold text-sm">Resumen de patrimonio</h2>
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 flex justify-between text-xs"><span>Valor de compra (activos)</span><strong>${formatEUR(totalBought)}</strong></div>
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 flex justify-between text-xs"><span>Valor estimado hoy</span><strong class="text-indigo-600">${formatEUR(totalCurrent)}</strong></div>
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 flex justify-between text-xs"><span>Ahorro acumulado con LensFix IA</span><strong class="text-emerald-600">${formatEUR(totalSaved)}</strong></div>
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 flex justify-between text-xs"><span>Recuperado en reventa</span><strong class="text-violet-600">${formatEUR(totalSold)}</strong></div>
+              </div>
+            </div>
+          ` : `
+            <div class="space-y-3">
+              ${dueCares.length === 0 ? `<div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 text-center text-xs text-slate-400">Añade objetos de Hogar, Movilidad, Electrónica o Deporte para programar cuidados preventivos.</div>` : dueCares.map(({ item, care }) => `
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${care.isDue ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}">${care.isDue ? 'Toca revisión' : `En ${care.daysUntil} días`}</span>
+                    <h3 class="font-extrabold text-sm mt-1">${escapeHtml(item.name)} — ${escapeHtml(care.task)}</h3>
+                    <p class="text-xs text-slate-400">Próxima fecha estimada: ${formatDateES(care.nextDateStr)}</p>
+                  </div>
+                  <button onclick="markMaintenanceDone('${item.id}')" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold shrink-0">Marcar realizado</button>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderMarketView() {
+      const q = (state.marketSearch || '').toLowerCase();
+      const allActive = state.marketListings.filter(m => m.status !== 'Vendido');
+      let list = allActive.filter(m => {
+        const matchQ = !q || (m.name || '').toLowerCase().includes(q) || (m.brandModel || '').toLowerCase().includes(q) || (m.sellerName || '').toLowerCase().includes(q);
+        const matchCat = state.marketCategory === 'Todas' || m.category === state.marketCategory;
+        return matchQ && matchCat;
+      });
+
+      if (state.marketSort === 'price_asc') list = [...list].sort((a, b) => (Number(a.askPrice) || 0) - (Number(b.askPrice) || 0));
+      else if (state.marketSort === 'price_desc') list = [...list].sort((a, b) => (Number(b.askPrice) || 0) - (Number(a.askPrice) || 0));
+
+      const prices = list.map(m => Number(m.askPrice) || 0).filter(n => n > 0);
+      const avgPrice = prices.length ? Math.round(prices.reduce((a, b) => a + b, 0) / prices.length) : 0;
+      const minPrice = prices.length ? Math.min(...prices) : 0;
+      const myListingsCount = allActive.filter(m => m.sellerUid && currentUser && m.sellerUid === currentUser.uid).length;
+
+      return `
+        <div class="space-y-5 view-enter">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Mercado Ownly</h1>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Pon tus objetos a la venta con pasaporte verificado y compara precios en la web.</p>
+            </div>
+            <button onclick="openPublishMarketModal()" class="px-4 py-2.5 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-md shadow-violet-500/25">
+              <i data-lucide="tag" class="w-4 h-4"></i> Poner artículo a la venta
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-4">
+              <span class="text-[11px] font-bold uppercase text-slate-400">Artículos en venta</span>
+              <p class="text-2xl font-extrabold mt-1">${list.length} <span class="text-xs font-semibold text-slate-400">(${myListingsCount} tuyos)</span></p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-4">
+              <span class="text-[11px] font-bold uppercase text-slate-400">Precio medio comparable</span>
+              <p class="text-2xl font-extrabold mt-1 text-violet-600 dark:text-violet-400">${prices.length ? formatEUR(avgPrice, false) : '—'}</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-4">
+              <span class="text-[11px] font-bold uppercase text-slate-400">Mejor oferta filtrada</span>
+              <p class="text-2xl font-extrabold mt-1 text-emerald-600 dark:text-emerald-400">${prices.length ? formatEUR(minPrice, false) : '—'}</p>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="text" value="${escapeHtml(state.marketSearch)}" oninput="setMarketSearch(this.value)" placeholder="Comparar producto o modelo en el mercado..." class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500" />
+            </div>
+            <select onchange="setMarketCategory(this.value)" class="px-3.5 py-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold">
+              <option value="Todas">Todas las categorías</option>
+              ${Object.keys(CATEGORIES).map(c => `<option value="${c}" ${state.marketCategory === c ? 'selected' : ''}>${c}</option>`).join('')}
+            </select>
+            <select onchange="setMarketSort(this.value)" class="px-3.5 py-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold">
+              <option value="recent" ${state.marketSort === 'recent' ? 'selected' : ''}>Más recientes</option>
+              <option value="price_asc" ${state.marketSort === 'price_asc' ? 'selected' : ''}>Precio: menor a mayor</option>
+              <option value="price_desc" ${state.marketSort === 'price_desc' ? 'selected' : ''}>Precio: mayor a menor</option>
+            </select>
+          </div>
+
+          ${list.length === 0 ? `
+            <div class="bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 rounded-3xl p-10 text-center space-y-3">
+              <i data-lucide="store" class="w-10 h-10 text-violet-400 mx-auto"></i>
+              <p class="font-bold text-slate-700 dark:text-slate-200">Aún no hay artículos publicados con este filtro</p>
+              <p class="text-xs text-slate-400 max-w-md mx-auto">Sé el primero en publicar un objeto de tu inventario o crea un anuncio directo para que otros usuarios puedan compararlo.</p>
+              <button onclick="openPublishMarketModal()" class="px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold">Publicar artículo ahora</button>
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              ${list.map(m => {
+                const cat = CATEGORIES[m.category] || CATEGORIES['Otros'];
+                const ask = Number(m.askPrice) || 0;
+                const diffVsAvg = avgPrice > 0 ? Math.round(((ask - avgPrice) / avgPrice) * 100) : 0;
+                const isMine = currentUser && m.sellerUid === currentUser.uid;
+                return `
+                  <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-4 flex flex-col justify-between gap-4">
+                    <div class="space-y-3">
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center gap-3 min-w-0">
+                          <div class="w-11 h-11 rounded-2xl ${cat.bg} ${cat.color} flex items-center justify-center shrink-0">
+                            <i data-lucide="${cat.icon}" class="w-5 h-5"></i>
+                          </div>
+                          <div class="min-w-0">
+                            <h3 class="font-extrabold text-sm truncate">${escapeHtml(m.name)}</h3>
+                            <p class="text-xs text-slate-400 truncate">${escapeHtml(m.brandModel || m.category)} · ${escapeHtml(m.condition || 'Buen estado')}</p>
+                          </div>
+                        </div>
+                        <span class="shrink-0 text-[10px] font-extrabold px-2.5 py-1 rounded-full ${isMine ? 'bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'}">
+                          ${isMine ? 'Tu anuncio' : 'Verificado'}
+                        </span>
+                      </div>
+
+                      <div class="flex items-end justify-between">
+                        <div>
+                          <span class="text-[10px] font-bold uppercase text-slate-400">Precio venta</span>
+                          <p class="text-xl font-extrabold text-violet-600 dark:text-violet-400">${formatEUR(ask, false)}</p>
+                        </div>
+                        ${prices.length > 1 ? `
+                          <span class="text-[11px] font-bold px-2.5 py-1 rounded-xl ${diffVsAvg <= 0 ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'}">
+                            ${diffVsAvg <= 0 ? `${Math.abs(diffVsAvg)}% bajo media` : `${diffVsAvg}% sobre media`}
+                          </span>
+                        ` : ''}
+                      </div>
+
+                      ${m.notes ? `<p class="text-xs text-slate-500 line-clamp-2">${escapeHtml(m.notes)}</p>` : ''}
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                      <span class="text-[11px] text-slate-400 truncate">Vendedor: <strong>${escapeHtml(m.sellerName || 'Usuario Ownly')}</strong></span>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="openMarketDetailModal('${m.id}')" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Comparar / Ver</button>
+                        ${isMine ? `<button onclick="removeFromMarket('${m.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 text-xs font-bold">Retirar</button>` : ''}
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderDetailView() {
+      const item = state.items.find(i => i.id === state.selectedItemId);
+      if (!item) return `<div class="p-8 text-center"><p class="mb-3">Objeto no encontrado.</p><button onclick="navigate('home')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Volver</button></div>`;
+      const cat = CATEGORIES[item.category] || CATEGORIES['Otros'];
+      const w = getWarrantyInfo(item);
+      const curVal = getCurrentValue(item);
+
+      return `
+        <div class="space-y-5 view-enter">
+          <div class="flex items-center justify-between gap-2">
+            <button onclick="navigate('home')" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-900 dark:hover:text-white">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i> Volver al inventario
+            </button>
+            <div class="flex items-center gap-2">
+              <button onclick="editItem('${item.id}')" class="px-3 py-1.5 rounded-xl bg-slate-200/70 dark:bg-slate-800 text-xs font-bold">Editar</button>
+              <button onclick="confirmDeleteItem('${item.id}')" class="px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 text-xs font-bold">Eliminar</button>
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="flex items-center gap-3.5">
+                <div class="w-14 h-14 rounded-2xl ${cat.bg} ${cat.color} flex items-center justify-center shrink-0">
+                  <i data-lucide="${cat.icon}" class="w-7 h-7"></i>
+                </div>
+                <div>
+                  <h1 class="text-xl sm:text-2xl font-extrabold">${escapeHtml(item.name)}</h1>
+                  <p class="text-xs text-slate-500">${escapeHtml(item.brandModel || item.category)} · Nº Serie: <span class="font-mono">${escapeHtml(item.serialNumber || '—')}</span></p>
+                </div>
+              </div>
+              <div class="text-left sm:text-right">
+                <span class="text-[11px] font-bold uppercase text-slate-400">Valor hoy / Compra</span>
+                <p class="text-2xl font-extrabold">${formatEUR(curVal)} <span class="text-sm text-slate-400 font-semibold">/ ${formatEUR(item.price)}</span></p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+              <button onclick="navigate('lensfix', '${item.id}')" class="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex flex-col items-center gap-1.5">
+                <i data-lucide="scan-eye" class="w-4 h-4"></i> LensFix IA
+              </button>
+              <button onclick="openPassportModal('${item.id}')" class="p-3 rounded-2xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-xs font-bold flex flex-col items-center gap-1.5">
+                <i data-lucide="qr-code" class="w-4 h-4"></i> Pasaporte QR
+              </button>
+              <button onclick="openClaimModal('${item.id}')" class="p-3 rounded-2xl bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 text-xs font-bold flex flex-col items-center gap-1.5">
+                <i data-lucide="scale" class="w-4 h-4"></i> Reclamación
+              </button>
+              <button onclick="openSellModal('${item.id}')" class="p-3 rounded-2xl bg-violet-50 dark:bg-violet-500/15 text-violet-700 dark:text-violet-300 text-xs font-bold flex flex-col items-center gap-1.5">
+                <i data-lucide="megaphone" class="w-4 h-4"></i> Vender 1-Click
+              </button>
+              <button onclick="openLoanModal('${item.id}')" class="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold flex flex-col items-center gap-1.5">
+                <i data-lucide="users" class="w-4 h-4"></i> ${item.loan?.person ? 'Prestado' : 'Prestar'}
+              </button>
+              <button onclick="openReceiptModal('${item.id}')" class="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold flex flex-col items-center gap-1.5">
+                <i data-lucide="file-text" class="w-4 h-4"></i> Ver Factura
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 pt-2">
+              <div class="space-y-3">
+                <h2 class="font-extrabold text-sm">Cobertura y Trazabilidad</h2>
+                <div class="grid grid-cols-2 gap-2.5 text-xs">
+                  <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60"><span class="text-slate-400 block">Tienda</span><strong>${escapeHtml(item.store || '—')}</strong></div>
+                  <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60"><span class="text-slate-400 block">Fecha compra</span><strong>${formatDateES(item.purchaseDate)}</strong></div>
+                  <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60"><span class="text-slate-400 block">Fin garantía</span><strong class="${w.isActive ? 'text-emerald-600' : 'text-rose-500'}">${formatDateES(w.warrantyEndStr)}</strong></div>
+                  <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60"><span class="text-slate-400 block">Espacio</span><strong>${escapeHtml(item.space || 'Personal')}</strong></div>
+                </div>
+                ${item.notes ? `<p class="text-xs text-slate-500 bg-slate-50 dark:bg-slate-800/60 p-3 rounded-2xl">${escapeHtml(item.notes)}</p>` : ''}
+                <div>
+                  <h3 class="font-bold text-xs uppercase text-slate-400 mb-2">Historial de Cuidados y LensFix (${(item.repairs || []).length})</h3>
+                  ${(item.repairs || []).length === 0 ? `<p class="text-xs text-slate-400">Sin incidencias registradas aún.</p>` : `
+                    <div class="space-y-2">
+                      ${item.repairs.map(r => `
+                        <div class="p-3 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
+                          <div><strong>${escapeHtml(r.title)}</strong><span class="block text-slate-400">${formatDateES(r.date)} · ${escapeHtml(r.source || 'Ownly')}</span></div>
+                          ${r.saved ? `<span class="font-bold text-emerald-600">+${formatEUR(r.saved)} ahorrados</span>` : ''}
+                        </div>
+                      `).join('')}
+                    </div>
+                  `}
+                </div>
+              </div>
+
+              <div class="bg-slate-50 dark:bg-slate-800/50 rounded-3xl p-4 flex flex-col">
+                <h2 class="font-extrabold text-sm mb-3">Curva de Depreciación (5 años)</h2>
+                <div class="h-52 flex-1"><canvas id="depreciation-chart"></canvas></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLensFixView() {
+      const lf = state.lensfix;
+      const linkedItem = state.items.find(i => i.id === lf.selectedItemId);
+      const linkedWarranty = linkedItem ? getWarrantyInfo(linkedItem) : null;
+      const result = lf.customResult || LENSFIX_DEMOS[lf.activeDemo] || LENSFIX_DEMOS.lavadora;
+      const activePin = (result.pins || []).find(p => p.n === lf.activePin) || (result.pins || [])[0];
+
+      return `
+        <div class="space-y-5 view-enter">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">LensFix IA</h1>
+              <p class="text-xs sm:text-sm text-slate-500">Diagnóstico visual interactivo con pines paso a paso y ahorro real.</p>
+            </div>
+            <select onchange="setLensFixItem(this.value)" class="px-3.5 py-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold">
+              <option value="">Vincular a un objeto de mi inventario...</option>
+              ${state.items.map(i => `<option value="${i.id}" ${lf.selectedItemId === i.id ? 'selected' : ''}>${escapeHtml(i.name)}</option>`).join('')}
+            </select>
+          </div>
+
+          ${linkedWarranty?.isActive ? `
+            <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="text-xs text-amber-800 dark:text-amber-200">
+                <strong>¡Atención! ${escapeHtml(linkedItem.name)} sigue en garantía</strong> hasta el ${formatDateES(linkedWarranty.warrantyEndStr)}. No desmontes piezas selladas para no perder tu cobertura.
+              </div>
+              <button onclick="openClaimModal('${linkedItem.id}')" class="px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-bold shrink-0">Reclamar garantía</button>
+            </div>
+          ` : ''}
+
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 space-y-3">
+            <div class="flex flex-wrap gap-2">
+              ${Object.values(LENSFIX_DEMOS).map(d => `
+                <button onclick="selectLensFixDemo('${d.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${!lf.customResult && lf.activeDemo === d.id ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${d.label}</button>
+              `).join('')}
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <input type="text" value="${escapeHtml(lf.symptom)}" oninput="state.lensfix.symptom = this.value" placeholder="Describe el problema (ej. pierde agua, no enciende, hace ruido)..." class="flex-1 px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <label class="cursor-pointer px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shrink-0">
+                <i data-lucide="camera" class="w-4 h-4"></i> ${lf.loading ? 'Analizando...' : 'Foto / Cámara IA'}
+                <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleLensFixPhoto(event)" ${lf.loading ? 'disabled' : ''} />
+              </label>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 space-y-3">
+              <div class="relative rounded-2xl overflow-hidden aspect-[4/3] bg-slate-100 dark:bg-slate-800">
+                ${lf.customImage ? `<img src="${lf.customImage}" class="w-full h-full object-cover" />` : result.svg}
+                ${(result.pins || []).map(p => `
+                  <button onclick="selectLensFixPin(${p.n})" style="left:${p.x}%; top:${p.y}%;" class="absolute -translate-x-1/2 -translate-y-1/2 w-8 h-8 rounded-full font-extrabold text-xs flex items-center justify-center transition-transform ${lf.activePin === p.n ? 'bg-indigo-600 text-white scale-110 pin-pulse' : 'bg-white text-slate-900 shadow-lg hover:scale-105'}">${p.n}</button>
+                `).join('')}
+              </div>
+              ${activePin ? `
+                <div class="p-3.5 rounded-2xl bg-indigo-50 dark:bg-indigo-500/15 text-xs">
+                  <strong class="text-indigo-700 dark:text-indigo-300">Paso ${activePin.n}: ${escapeHtml(activePin.label)}</strong>
+                  <p class="mt-1 text-slate-600 dark:text-slate-300">${escapeHtml(activePin.desc)}</p>
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">${escapeHtml(result.verdict)}</span>
+                <span class="text-xs font-bold text-slate-400">${escapeHtml(result.severity)}</span>
+              </div>
+              <div>
+                <h2 class="text-lg font-extrabold">${escapeHtml(result.title)}</h2>
+                <p class="text-xs text-slate-500 mt-1">${escapeHtml(result.summary)}</p>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div class="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10"><span class="text-[10px] font-bold uppercase text-emerald-600">Coste DIY</span><p class="text-lg font-extrabold text-emerald-700 dark:text-emerald-300">${escapeHtml(result.diyCost)}</p></div>
+                <div class="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800"><span class="text-[10px] font-bold uppercase text-slate-400">Técnico est.</span><p class="text-lg font-extrabold line-through text-slate-500">${escapeHtml(result.techCost)}</p></div>
+              </div>
+
+              <div class="space-y-2">
+                <h3 class="text-xs font-bold uppercase text-slate-400">Checklist interactiva</h3>
+                ${(result.pins || []).map(p => `
+                  <button onclick="selectLensFixPin(${p.n})" class="w-full text-left p-2.5 rounded-xl border text-xs transition-all ${lf.activePin === p.n ? 'border-indigo-500 bg-indigo-50/60 dark:bg-indigo-500/10' : 'border-slate-200 dark:border-slate-800'}">
+                    <strong>${p.n}. ${escapeHtml(p.label)}</strong>
+                    <span class="block text-slate-500 mt-0.5">${escapeHtml(p.desc)}</span>
+                  </button>
+                `).join('')}
+              </div>
+
+              ${(result.materials || []).length ? `
+                <div class="space-y-1.5">
+                  <h3 class="text-xs font-bold uppercase text-slate-400">Recambios recomendados</h3>
+                  ${result.materials.map(m => `
+                    <a href="https://www.amazon.es/s?k=${encodeURIComponent(m.name)}" target="_blank" rel="noopener" class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 text-xs font-semibold">
+                      <span>${escapeHtml(m.name)}</span>
+                      <span class="text-indigo-600 font-bold">${escapeHtml(m.price || 'Ver')} ↗</span>
+                    </a>
+                  `).join('')}
+                </div>
+              ` : ''}
+
+              <button onclick="saveLensFixToPassport()" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">
+                Guardar diagnóstico en el Pasaporte ${linkedItem ? `(${escapeHtml(linkedItem.name)})` : ''}
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAddView() {
+      const f = state.draftForm;
+      return `
+        <div class="space-y-5 view-enter max-w-3xl mx-auto">
+          <div>
+            <h1 class="text-2xl font-extrabold">${state.editingItemId ? 'Editar Objeto' : 'Entrada Mágica'}</h1>
+            <p class="text-xs text-slate-500">Añade compras en segundos escaneando un ticket, pegando un email o buscando por modelo.</p>
+          </div>
+
+          ${!state.editingItemId ? `
+            <div class="grid grid-cols-3 gap-2 bg-slate-200/70 dark:bg-slate-800 p-1 rounded-2xl">
+              ${[
+                { id: 'scan', label: 'Ticket / Foto', icon: 'camera' },
+                { id: 'email', label: 'Buzón Mágico', icon: 'mail' },
+                { id: 'barcode', label: 'Modelo / EAN', icon: 'barcode' }
+              ].map(t => `
+                <button onclick="setAddTab('${t.id}')" class="py-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 ${state.addTab === t.id ? 'bg-white dark:bg-slate-900 shadow-sm' : 'text-slate-500'}">
+                  <i data-lucide="${t.icon}" class="w-3.5 h-3.5"></i> ${t.label}
+                </button>
+              `).join('')}
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 space-y-3">
+              ${state.addTab === 'scan' ? `
+                <div class="flex flex-col sm:flex-row gap-2">
+                  <label class="flex-1 cursor-pointer py-3 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center justify-center gap-2">
+                    <i data-lucide="camera" class="w-4 h-4"></i> Subir / Fotografiar Factura (IA)
+                    <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleReceiptUpload(event)" />
+                  </label>
+                  <button onclick="simulateReceiptScan()" class="py-3 px-4 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Probar ticket demo</button>
+                </div>
+              ` : state.addTab === 'email' ? `
+                <textarea id="magic-email-input" rows="3" placeholder="Pega aquí el texto de cualquier correo de confirmación de Amazon, Apple, MediaMarkt..." class="w-full p-3 rounded-2xl bg-slate-50 dark:bg-slate-800 text-xs"></textarea>
+                <div class="flex flex-wrap gap-2">
+                  <button onclick="analyzeMagicEmail()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Extraer datos con IA</button>
+                  ${DEMO_EMAILS.map((e, idx) => `<button onclick="simulateEmail(${idx})" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Demo: ${escapeHtml(e.data.store)}</button>`).join('')}
+                </div>
+              ` : `
+                <div class="flex gap-2">
+                  <input id="barcode-input" type="text" placeholder="Escribe un modelo o EAN (ej. MacBook Air M3, Dyson V15)..." class="flex-1 px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 text-xs" />
+                  <button onclick="lookupModelAI()" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Buscar IA</button>
+                </div>
+                <div class="flex gap-2">
+                  ${DEMO_BARCODES.map((b, idx) => `<button onclick="simulateBarcode(${idx})" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Demo: ${escapeHtml(b.name)}</button>`).join('')}
+                </div>
+              `}
+            </div>
+          ` : ''}
+
+          <form onsubmit="handleSaveItem(event)" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div><label class="text-[11px] font-bold text-slate-400">Nombre del producto *</label><input required id="f-name" value="${escapeHtml(f.name)}" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-sm" /></div>
+              <div><label class="text-[11px] font-bold text-slate-400">Marca y Modelo</label><input id="f-brand" value="${escapeHtml(f.brandModel)}" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-sm" /></div>
+              <div><label class="text-[11px] font-bold text-slate-400">Categoría</label>
+                <select id="f-cat" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-sm">
+                  ${Object.keys(CATEGORIES).map(c => `<option value="${c}" ${f.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+                </select>
+              </div>
+              <div><label class="text-[11px] font-bold text-slate-400">Tienda</label><input id="f-store" value="${escapeHtml(f.store)}" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-sm" /></div>
+              <div><label class="text-[11px] font-bold text-slate-400">Precio (€) *</label><input required type="number" step="0.01" id="f-price" value="${escapeHtml(f.price)}" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-sm" /></div>
+              <div><label class="text-[11px] font-bold text-slate-400">Fecha de compra *</label><input required type="date" id="f-date" value="${escapeHtml(f.purchaseDate)}" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-sm" /></div>
+              <div><label class="text-[11px] font-bold text-slate-400">Garantía (meses)</label><input type="number" id="f-warranty" value="${escapeHtml(f.warrantyMonths)}" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-sm" /></div>
+              <div><label class="text-[11px] font-bold text-slate-400">Plazo devolución (días)</label><input type="number" id="f-return" value="${escapeHtml(f.returnDays)}" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-sm" /></div>
+              <div><label class="text-[11px] font-bold text-slate-400">Número de serie / IMEI</label><input id="f-serial" value="${escapeHtml(f.serialNumber)}" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-sm" /></div>
+              <div><label class="text-[11px] font-bold text-slate-400">Espacio</label>
+                <select id="f-space" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-sm">
+                  <option value="Personal" ${f.space === 'Personal' ? 'selected' : ''}>Personal</option>
+                  <option value="Hogar Compartido" ${f.space === 'Hogar Compartido' ? 'selected' : ''}>Hogar Compartido</option>
+                </select>
+              </div>
+            </div>
+            <div><label class="text-[11px] font-bold text-slate-400">Notas</label><textarea id="f-notes" rows="2" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-sm">${escapeHtml(f.notes)}</textarea></div>
+            ${f.receiptImage ? `<div class="flex items-center gap-3 p-2.5 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 text-xs text-emerald-700 dark:text-emerald-300"><img src="${f.receiptImage}" class="w-12 h-12 rounded-xl object-cover" /><span>Factura adjunta y comprimida lista para guardar.</span></div>` : ''}
+            <div class="flex justify-end gap-2">
+              <button type="button" onclick="navigate('home')" class="px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Cancelar</button>
+              <button type="submit" class="px-6 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-500/25">Guardar en Ownly</button>
+            </div>
+          </form>
+        </div>
+      `;
+    }
+
+    function renderAlertsView() {
+      const alerts = getAlertsSummary();
+      return `
+        <div class="space-y-5 view-enter">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="text-2xl font-extrabold">Alertas y Seguro</h1>
+              <p class="text-xs text-slate-500">Vencimientos críticos, préstamos activos y dossier oficial para aseguradoras.</p>
+            </div>
+            <button onclick="exportInsurancePDF()" class="px-4 py-2.5 rounded-2xl bg-slate-900 dark:bg-indigo-600 text-white text-xs font-bold inline-flex items-center gap-2">
+              <i data-lucide="file-down" class="w-4 h-4"></i> Descargar Modo Seguro PDF
+            </button>
+          </div>
+
+          <div class="space-y-2.5">
+            <h2 class="font-extrabold text-sm">Centro de Avisos (${alerts.length})</h2>
+            ${alerts.length === 0 ? `<div class="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-400">Todo bajo control. No tienes avisos urgentes.</div>` : alerts.map(a => `
+              <div onclick="navigate('detail', '${a.item.id}')" class="cursor-pointer p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 hover:border-indigo-400">
+                <div>
+                  <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${a.urgency === 'high' ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300' : a.urgency === 'medium' ? 'bg-amber-100 text-amber-700' : 'bg-indigo-100 text-indigo-700'}">${a.title}</span>
+                  <p class="text-sm font-bold mt-1">${escapeHtml(a.desc)}</p>
+                </div>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="font-extrabold text-sm">Micro-Seguro de Viaje (On-Demand)</h2>
+                <p class="text-xs text-slate-400">Cobertura temporal de robo o rotura para dispositivos portátiles.</p>
+              </div>
+              <button onclick="openMicroInsuranceModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Activar cobertura</button>
+            </div>
+            ${state.policies.length ? state.policies.map(p => `
+              <div class="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 text-xs flex justify-between">
+                <span><strong>${escapeHtml(p.itemName)}</strong> · ${p.days} días (${formatDateES(p.createdAt)})</span>
+                <strong class="text-emerald-700 dark:text-emerald-300">${formatEUR(p.cost, false)}</strong>
+              </div>
+            `).join('') : `<p class="text-xs text-slate-400">No hay pólizas temporales activas.</p>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSettingsView() {
+      const isGoogle = currentUser && !currentUser.isAnonymous;
+      return `
+        <div class="space-y-5 view-enter max-w-3xl mx-auto">
+          <div>
+            <h1 class="text-2xl font-extrabold">Ajustes y Backup</h1>
+            <p class="text-xs text-slate-500">Cuenta en la nube, Hogar Compartido, verificador de pasaportes y exportación.</p>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 class="font-extrabold text-sm">Cuenta y Sincronización en la Nube</h2>
+                <p class="text-xs text-slate-400 mt-0.5">
+                  Estado: <strong>${state.cloudMode === 'cloud' ? 'Conectado a Firebase' : 'Modo Local (navegador)'}</strong>
+                  ${isGoogle ? ` · ${escapeHtml(currentUser.email)}` : currentUser ? ` · Sesión anónima (${currentUser.uid.slice(0, 6)}...)` : ''}
+                </p>
+              </div>
+              ${isGoogle ? `
+                <button onclick="handleGoogleLogout()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Cerrar sesión</button>
+              ` : `
+                <button onclick="handleGoogleLogin()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-2">
+                  <i data-lucide="log-in" class="w-4 h-4"></i> Iniciar sesión con Google
+                </button>
+              `}
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-3">
+            <h2 class="font-extrabold text-sm">Hogar Compartido en Tiempo Real</h2>
+            <p class="text-xs text-slate-400">Usa el mismo código en dos móviles para sincronizar automáticamente todos los objetos marcados como <em>Hogar Compartido</em>.</p>
+            <div class="flex gap-2">
+              <input id="hh-code-input" value="${escapeHtml(state.settings.householdCode || '')}" placeholder="Ej: HOGAR-4821" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-xs font-mono uppercase" />
+              <button onclick="saveHouseholdCode()" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Conectar</button>
+              <button onclick="generateHouseholdCode()" class="px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Generar</button>
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-3">
+            <h2 class="font-extrabold text-sm">Verificador de Pasaportes QR</h2>
+            <div class="flex gap-2">
+              <input id="verify-passport-input" placeholder="Pega un ID o enlace #passport=..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-xs" />
+              <button onclick="verifyPassportById()" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Verificar</button>
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-3">
+            <h2 class="font-extrabold text-sm">Exportación y Datos</h2>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="exportJSON()" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Exportar JSON</button>
+              <button onclick="exportCSV()" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Exportar Excel (CSV)</button>
+              <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">
+                Importar JSON <input type="file" accept=".json" class="hidden" onchange="importJSON(event)" />
+              </label>
+              <button onclick="clearDemoData()" class="px-3.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 text-xs font-bold">Vaciar inventario</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 7. GRÁFICAS (CHART.JS)
+    // =========================================================================
+    function initCategoryChart() {
+      const canvas = document.getElementById('category-chart');
+      if (!canvas) return;
+      if (activeCatChart) activeCatChart.destroy();
+      const sums = {};
+      state.items.filter(i => i.status !== 'Vendido').forEach(i => {
+        sums[i.category] = (sums[i.category] || 0) + getCurrentValue(i);
+      });
+      const labels = Object.keys(sums);
+      activeCatChart = new Chart(canvas, {
+        type: 'doughnut',
+        data: {
+          labels,
+          datasets: [{ data: labels.map(l => sums[l]), backgroundColor: labels.map(l => (CATEGORIES[l] || CATEGORIES['Otros']).chartColor), borderWidth: 0 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+      });
+    }
+
+    function initDepreciationChart() {
+      const canvas = document.getElementById('depreciation-chart');
+      const item = state.items.find(i => i.id === state.selectedItemId);
+      if (!canvas || !item) return;
+      if (activeDepChart) activeDepChart.destroy();
+      const cat = CATEGORIES[item.category] || CATEGORIES['Otros'];
+      const price = Number(item.price) || 0;
+      const pts = [0, 1, 2, 3, 4, 5].map(y => Math.round(Math.max(price * 0.25, price * Math.pow(1 - cat.depRate, y))));
+      activeDepChart = new Chart(canvas, {
+        type: 'line',
+        data: {
+          labels: ['Compra', 'Año 1', 'Año 2', 'Año 3', 'Año 4', 'Año 5'],
+          datasets: [{ label: 'Valor estimado (€)', data: pts, borderColor: '#4F46E5', backgroundColor: 'rgba(79,70,229,0.12)', fill: true, tension: 0.35 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+    }
+
+    // =========================================================================
+    // 8. ACCIONES INTERACTIVAS Y MODALES
+    // =========================================================================
+    window.setHomeTab = t => { state.homeTab = t; render(); };
+    window.setSearch = v => { state.search = v; render(); };
+    window.setMarketSearch = v => { state.marketSearch = v; render(); };
+    window.setMarketCategory = v => { state.marketCategory = v; render(); };
+    window.setMarketSort = v => { state.marketSort = v; render(); };
+    window.setFilterSpace = v => { state.filterSpace = v; render(); };
+    window.setFilterCategory = v => { state.filterCategory = v; render(); };
+    window.setAddTab = t => { state.addTab = t; render(); };
+
+    window.markMaintenanceDone = async (id) => {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      const care = getMaintenanceDue(item);
+      item.lastMaintenanceDate = daysAgo(0);
+      item.repairs = item.repairs || [];
+      item.repairs.unshift({ date: daysAgo(0), title: `Mantenimiento: ${care?.task || 'Revisión'}`, saved: 0, source: 'Cuidado Preventivo' });
+      await saveItemToCloud(item);
+      showToast('Mantenimiento registrado en el pasaporte', 'success');
+    };
+
+    window.editItem = (id) => {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      state.editingItemId = id;
+      state.draftForm = { ...item };
+      state.view = 'add';
+      render();
+    };
+
+    window.handleSaveItem = async (e) => {
+      e.preventDefault();
+      const existing = state.editingItemId ? state.items.find(i => i.id === state.editingItemId) : null;
+      const item = {
+        ...(existing || {}),
+        id: state.editingItemId || ('item-' + Date.now()),
+        name: document.getElementById('f-name').value.trim(),
+        brandModel: document.getElementById('f-brand').value.trim(),
+        category: document.getElementById('f-cat').value,
+        store: document.getElementById('f-store').value.trim(),
+        price: Number(document.getElementById('f-price').value) || 0,
+        purchaseDate: document.getElementById('f-date').value || daysAgo(0),
+        warrantyMonths: Number(document.getElementById('f-warranty').value) || 36,
+        returnDays: Number(document.getElementById('f-return').value) || 30,
+        serialNumber: document.getElementById('f-serial').value.trim(),
+        space: document.getElementById('f-space').value,
+        notes: document.getElementById('f-notes').value.trim(),
+        receiptImage: state.draftForm.receiptImage || existing?.receiptImage || '',
+        status: existing?.status || 'Activo',
+        repairs: existing?.repairs || []
+      };
+      await saveItemToCloud(item);
+      state.editingItemId = null;
+      showToast('Objeto guardado en tu inventario', 'success');
+      navigate('detail', item.id);
+    };
+
+    window.confirmDeleteItem = (id) => {
+      openModal(`
+        <h3 class="font-extrabold text-lg">¿Eliminar este objeto?</h3>
+        <p class="text-xs text-slate-500 mt-1">Se borrará de tu bóveda y de la nube.</p>
+        <div class="flex justify-end gap-2 mt-5">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Cancelar</button>
+          <button onclick="deleteItemNow('${id}')" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">Sí, eliminar</button>
+        </div>
+      `);
+    };
+
+    window.deleteItemNow = async (id) => {
+      closeModal();
+      await deleteItemFromCloud(id);
+      showToast('Objeto eliminado');
+      navigate('home');
+    };
+
+    window.simulateReceiptScan = () => {
+      const sample = DEMO_SCANS[Math.floor(Math.random() * DEMO_SCANS.length)];
+      state.draftForm = { ...state.draftForm, ...sample };
+      showToast('Ticket demo leído automáticamente', 'success');
+      render();
+    };
+
+    window.simulateEmail = idx => {
+      state.draftForm = { ...state.draftForm, ...DEMO_EMAILS[idx].data };
+      showToast('Email de compra procesado', 'success');
+      render();
+    };
+
+    window.simulateBarcode = idx => {
+      state.draftForm = { ...state.draftForm, ...DEMO_BARCODES[idx] };
+      showToast('Producto rellenado por código', 'success');
+      render();
+    };
+
+    window.handleReceiptUpload = async (ev) => {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      showToast('Comprimiendo y analizando factura...');
+      try {
+        const dataUrl = await compressImage(file);
+        state.draftForm.receiptImage = dataUrl;
+        const base64 = dataUrl.split(',')[1];
+        const parsed = await callGemini([
+          { text: 'Extrae datos de esta factura/ticket en JSON con claves: name, brandModel, category (Electrónica|Hogar|Movilidad|Deporte|Moda|Otros), store, price (número), purchaseDate (YYYY-MM-DD), warrantyMonths (36 por defecto), serialNumber.' },
+          { inlineData: { mimeType: 'image/jpeg', data: base64 } }
+        ], true);
+        state.draftForm = { ...state.draftForm, ...parsed, receiptImage: dataUrl };
+        showToast('Factura extraída con Gemini IA', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+      render();
+    };
+
+    window.analyzeMagicEmail = async () => {
+      const txt = document.getElementById('magic-email-input')?.value?.trim();
+      if (!txt) return showToast('Pega el texto de un email primero', 'error');
+      showToast('Analizando correo con IA...');
+      try {
+        const parsed = await callGemini([{ text: `Extrae datos de compra de este email en JSON (name, brandModel, category, store, price, purchaseDate YYYY-MM-DD, warrantyMonths, serialNumber):\n\n${txt}` }], true);
+        state.draftForm = { ...state.draftForm, ...parsed };
+        showToast('Datos extraídos del email', 'success');
+        render();
+      } catch (err) { showToast(err.message, 'error'); }
+    };
+
+    window.lookupModelAI = async () => {
+      const q = document.getElementById('barcode-input')?.value?.trim();
+      if (!q) return showToast('Escribe un modelo o código', 'error');
+      showToast('Buscando ficha técnica con IA...');
+      try {
+        const parsed = await callGemini([{ text: `Devuelve JSON con ficha técnica estimada en España para "${q}": name, brandModel, category (Electrónica|Hogar|Movilidad|Deporte|Moda|Otros), price (número estimado EUR), warrantyMonths (36).` }], true);
+        state.draftForm = { ...state.draftForm, ...parsed };
+        showToast('Ficha encontrada', 'success');
+        render();
+      } catch (err) { showToast(err.message, 'error'); }
+    };
+
+    window.setLensFixItem = id => { state.lensfix.selectedItemId = id; render(); };
+    window.selectLensFixDemo = id => { state.lensfix.activeDemo = id; state.lensfix.customResult = null; state.lensfix.customImage = null; state.lensfix.activePin = 1; render(); };
+    window.selectLensFixPin = n => { state.lensfix.activePin = n; render(); };
+
+    window.handleLensFixPhoto = async (ev) => {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      state.lensfix.loading = true;
+      render();
+      try {
+        const dataUrl = await compressImage(file);
+        state.lensfix.customImage = dataUrl;
+        const base64 = dataUrl.split(',')[1];
+        const symptom = state.lensfix.symptom || 'Diagnosticar avería visible';
+        const res = await callGemini([
+          { text: `Eres LensFix IA, experto en reparaciones domésticas. Analiza la foto y el síntoma "${symptom}". Devuelve JSON estricto: { "verdict": "REPARABLE POR TI MISMO"|"REQUIERE TÉCNICO", "severity": "Fácil · 15 min", "title": "...", "summary": "...", "diyCost": "10 €", "techCost": "90 €", "costSaved": 80, "pins": [{"n":1,"x":50,"y":50,"label":"...","desc":"..."}], "materials": [{"name":"...","price":"12 €"}] }` },
+          { inlineData: { mimeType: 'image/jpeg', data: base64 } }
+        ], true);
+        state.lensfix.customResult = res;
+        state.lensfix.activePin = 1;
+        showToast('Diagnóstico LensFix IA completado', 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        state.lensfix.loading = false;
+        render();
+      }
+    };
+
+    window.saveLensFixToPassport = async () => {
+      const lf = state.lensfix;
+      const item = state.items.find(i => i.id === lf.selectedItemId) || state.items[0];
+      if (!item) return showToast('Añade primero un objeto al inventario', 'error');
+      const res = lf.customResult || LENSFIX_DEMOS[lf.activeDemo];
+      item.repairs = item.repairs || [];
+      item.repairs.unshift({ date: daysAgo(0), title: res.title, saved: Number(res.costSaved) || 0, source: 'LensFix IA' });
+      await saveItemToCloud(item);
+      showToast(`Guardado en el pasaporte de ${item.name}`, 'success');
+      navigate('detail', item.id);
+    };
+
+    window.openPassportModal = async (id) => {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      await publishPublicPassport(item);
+      const url = `${window.location.origin}${window.location.pathname}#passport=${item.id}`;
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-extrabold text-lg">Pasaporte Digital Verificado</h3>
+            <button onclick="closeModal()" class="text-slate-400">✕</button>
+          </div>
+          <div class="flex flex-col items-center gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800">
+            <div id="qr-container" class="p-3 bg-white rounded-2xl"></div>
+            <span class="text-[11px] font-mono text-slate-500">ID: ${item.id}</span>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="navigator.clipboard?.writeText('${url}'); showToast('Enlace copiado', 'success')" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Copiar enlace</button>
+            <button onclick="openPublicBuyerView('${item.id}')" class="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Ver como comprador</button>
+          </div>
+        </div>
+      `);
+      setTimeout(() => {
+        const el = document.getElementById('qr-container');
+        if (el && window.QRCode) new QRCode(el, { text: url, width: 150, height: 150 });
+      }, 40);
+    };
+
+    window.openPublicBuyerView = (id, externalData = null) => {
+      const item = externalData || state.items.find(i => i.id === id);
+      if (!item) return;
+      const w = externalData ? { isActive: item.warrantyActive, warrantyEndStr: item.warrantyEndStr } : getWarrantyInfo(item);
+      openModal(`
+        <div class="space-y-4">
+          <div class="p-4 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white">
+            <span class="text-[10px] font-extrabold uppercase tracking-widest opacity-80">Certificado Ownly Verificado</span>
+            <h3 class="text-xl font-extrabold mt-1">${escapeHtml(item.name)}</h3>
+            <p class="text-xs opacity-90">${escapeHtml(item.brandModel || item.category)}</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800"><span class="text-slate-400 block">Tienda</span><strong>${escapeHtml(item.store || 'Verificada')}</strong></div>
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800"><span class="text-slate-400 block">Compra</span><strong>${formatDateES(item.purchaseDate)}</strong></div>
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800"><span class="text-slate-400 block">Garantía</span><strong class="${w.isActive ? 'text-emerald-600' : 'text-slate-500'}">${w.isActive ? 'Activa hasta ' + formatDateES(w.warrantyEndStr) : 'Finalizada'}</strong></div>
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800"><span class="text-slate-400 block">Historial cuidados</span><strong>${(item.repairs || []).length} registros</strong></div>
+          </div>
+          <p class="text-[11px] text-slate-400 text-center">Los datos personales y factura privada del propietario permanecen ocultos.</p>
+          <button onclick="closeModal()" class="w-full py-2.5 rounded-xl bg-slate-900 dark:bg-indigo-600 text-white text-xs font-bold">Cerrar certificado</button>
+        </div>
+      `);
+    };
+
+    window.openClaimModal = (id) => {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      const text = `A la atención del Servicio Postventa de ${item.store || 'la tienda'}:\n\nSolicito la aplicación de la garantía legal (Real Decreto Legislativo 1/2007, 3 años en España) para el producto ${item.name} (Nº Serie: ${item.serialNumber || 'N/A'}), adquirido el ${formatDateES(item.purchaseDate)} por importe de ${formatEUR(item.price, false)}.\n\nAdjunto copia de la factura oficial y quedo a la espera de instrucciones para su reparación o sustitución sin coste.\n\nUn saludo.`;
+      openModal(`
+        <div class="space-y-3">
+          <h3 class="font-extrabold text-lg">Copiloto de Reclamación Legal</h3>
+          <textarea id="claim-text" rows="8" class="w-full p-3 rounded-2xl bg-slate-50 dark:bg-slate-800 text-xs">${escapeHtml(text)}</textarea>
+          <div class="flex justify-end gap-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Cerrar</button>
+            <button onclick="navigator.clipboard?.writeText(document.getElementById('claim-text').value); showToast('Carta copiada', 'success')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Copiar carta</button>
+          </div>
+        </div>
+      `);
+    };
+
+    window.openSellModal = (id) => {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      const val = getCurrentValue(item);
+      const ad = `Vendo ${item.name} (${item.brandModel || item.category}) en excelente estado.\n✅ Comprado en ${item.store || 'tienda oficial'} el ${formatDateES(item.purchaseDate)}.\n✅ Incluye Pasaporte Digital Ownly con garantía e historial verificado.\n💶 Precio recomendado: ${val} €`;
+      openModal(`
+        <div class="space-y-3">
+          <h3 class="font-extrabold text-lg">Vender en Mercado Ownly o Externos</h3>
+          <button onclick="closeModal(); openPublishMarketModal('${item.id}')" class="w-full py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold">Publicar en Mercado Ownly ahora</button>
+          <textarea id="ad-text" rows="5" class="w-full p-3 rounded-2xl bg-slate-50 dark:bg-slate-800 text-xs">${escapeHtml(ad)}</textarea>
+          <div class="flex gap-2">
+            <button onclick="navigator.clipboard?.writeText(document.getElementById('ad-text').value); showToast('Anuncio copiado', 'success')" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Copiar texto</button>
+            <button onclick="markAsSold('${item.id}', ${val})" class="flex-1 py-2.5 rounded-xl bg-slate-900 dark:bg-indigo-600 text-white text-xs font-bold">Marcar vendido</button>
+          </div>
+        </div>
+      `);
+    };
+
+    window.openPublishMarketModal = (preselectedItemId = '') => {
+      const activeItems = state.items.filter(i => i.status !== 'Vendido');
+      const pre = activeItems.find(i => i.id === preselectedItemId);
+      openModal(`
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-extrabold text-lg">Publicar en Mercado Ownly</h3>
+            <button onclick="closeModal()" class="text-slate-400">✕</button>
+          </div>
+          ${activeItems.length ? `
+            <div>
+              <label class="text-[11px] font-bold text-slate-400">Rellenar desde mi inventario (opcional)</label>
+              <select onchange="fillMarketFromInventory(this.value)" class="mt-1 w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 text-xs font-bold">
+                <option value="">-- Seleccionar un objeto mío --</option>
+                ${activeItems.map(i => `<option value="${i.id}" ${pre?.id === i.id ? 'selected' : ''}>${escapeHtml(i.name)} (Est. ${getCurrentValue(i)} €)</option>`).join('')}
+              </select>
+            </div>
+          ` : ''}
+          <input id="m-name" value="${escapeHtml(pre?.name || '')}" placeholder="Nombre del artículo *" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-sm" />
+          <div class="grid grid-cols-2 gap-2.5">
+            <input id="m-brand" value="${escapeHtml(pre?.brandModel || '')}" placeholder="Marca / Modelo" class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-sm" />
+            <select id="m-cat" class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-sm">
+              ${Object.keys(CATEGORIES).map(c => `<option value="${c}" ${(pre?.category || 'Electrónica') === c ? 'selected' : ''}>${c}</option>`).join('')}
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <input id="m-price" type="number" step="0.01" value="${pre ? getCurrentValue(pre) : ''}" placeholder="Precio de venta (€) *" class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-sm" />
+            <select id="m-cond" class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-sm">
+              <option>Como nuevo</option>
+              <option selected>Buen estado</option>
+              <option>Uso visible</option>
+            </select>
+          </div>
+          <input id="m-contact" placeholder="Contacto o ciudad (ej. Madrid · Chat Ownly)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-sm" />
+          <textarea id="m-notes" rows="2" placeholder="Detalles, garantía restante, accesorios incluidos..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-sm">${escapeHtml(pre?.notes || '')}</textarea>
+          <button onclick="submitMarketListing()" class="w-full py-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold">Publicar en el Mercado</button>
+        </div>
+      `);
+    };
+
+    window.fillMarketFromInventory = (id) => {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      document.getElementById('m-name').value = item.name || '';
+      document.getElementById('m-brand').value = item.brandModel || '';
+      document.getElementById('m-cat').value = item.category || 'Electrónica';
+      document.getElementById('m-price').value = getCurrentValue(item);
+      document.getElementById('m-notes').value = item.notes || '';
+    };
+
+    window.submitMarketListing = async () => {
+      const name = document.getElementById('m-name')?.value?.trim();
+      const askPrice = Number(document.getElementById('m-price')?.value);
+      if (!name || !askPrice || askPrice <= 0) return showToast('Indica el nombre y un precio válido', 'error');
+
+      const listing = {
+        id: 'mkt-' + Date.now(),
+        name,
+        brandModel: document.getElementById('m-brand')?.value?.trim() || '',
+        category: document.getElementById('m-cat')?.value || 'Otros',
+        askPrice,
+        condition: document.getElementById('m-cond')?.value || 'Buen estado',
+        contact: document.getElementById('m-contact')?.value?.trim() || 'Disponible en Mercado Ownly',
+        notes: document.getElementById('m-notes')?.value?.trim() || '',
+        sellerUid: currentUser?.uid || 'anon',
+        sellerName: currentUser && !currentUser.isAnonymous ? (currentUser.displayName || currentUser.email) : 'Usuario Ownly',
+        createdAt: new Date().toISOString(),
+        status: 'Activo'
+      };
+      await publishToMarket(listing);
+      closeModal();
+      showToast('Artículo publicado en Mercado Ownly', 'success');
+      navigate('market');
+    };
+
+    window.openMarketDetailModal = (id) => {
+      const m = state.marketListings.find(x => x.id === id);
+      if (!m) return;
+      const comparables = state.marketListings.filter(x => x.id !== m.id && (x.category === m.category || (x.name || '').toLowerCase().includes((m.name || '').toLowerCase().split(' ')[0])));
+      const avgComp = comparables.length ? Math.round(comparables.reduce((s, x) => s + (Number(x.askPrice) || 0), 0) / comparables.length) : null;
+
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-violet-100 text-violet-700">${escapeHtml(m.category)} · ${escapeHtml(m.condition || 'Buen estado')}</span>
+              <h3 class="text-xl font-extrabold mt-1">${escapeHtml(m.name)}</h3>
+              <p class="text-xs text-slate-400">${escapeHtml(m.brandModel || '')}</p>
+            </div>
+            <button onclick="closeModal()" class="text-slate-400">✕</button>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-violet-50 dark:bg-violet-500/10 flex items-center justify-between">
+            <div>
+              <span class="text-[11px] font-bold text-violet-600 uppercase">Precio pedido</span>
+              <p class="text-2xl font-extrabold text-violet-700 dark:text-violet-300">${formatEUR(m.askPrice, false)}</p>
+            </div>
+            ${avgComp ? `<div class="text-right"><span class="text-[11px] text-slate-400 block">Media similares</span><strong class="text-sm">${formatEUR(avgComp, false)}</strong></div>` : ''}
+          </div>
+
+          ${m.notes ? `<p class="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800 p-3 rounded-2xl">${escapeHtml(m.notes)}</p>` : ''}
+          <p class="text-xs text-slate-400">Vendedor: <strong>${escapeHtml(m.sellerName || 'Usuario Ownly')}</strong> · ${escapeHtml(m.contact || '')}</p>
+
+          ${comparables.length ? `
+            <div class="space-y-1.5">
+              <h4 class="text-xs font-bold uppercase text-slate-400">Comparativa en la web (${comparables.length})</h4>
+              ${comparables.slice(0, 4).map(c => `
+                <div class="flex justify-between items-center p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-xs">
+                  <span class="truncate pr-2">${escapeHtml(c.name)} (${escapeHtml(c.condition || '')})</span>
+                  <strong class="text-violet-600 shrink-0">${formatEUR(c.askPrice, false)}</strong>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `);
+    };
+
+    window.markAsSold = async (id, price) => {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      item.status = 'Vendido';
+      item.soldPrice = price;
+      await saveItemToCloud(item);
+      closeModal();
+      showToast('Objeto marcado como vendido', 'success');
+    };
+
+    window.openLoanModal = (id) => {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      openModal(`
+        <div class="space-y-3">
+          <h3 class="font-extrabold text-lg">Control de Préstamo</h3>
+          <input id="loan-person" value="${escapeHtml(item.loan?.person || '')}" placeholder="¿A quién se lo prestas?" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-sm" />
+          <input id="loan-date" type="date" value="${escapeHtml(item.loan?.dueDate || daysAgo(-7))}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-sm" />
+          <div class="flex gap-2">
+            ${item.loan?.person ? `<button onclick="clearLoan('${item.id}')" class="px-4 py-2 rounded-xl bg-emerald-100 text-emerald-700 text-xs font-bold">Ya devuelto</button>` : ''}
+            <button onclick="saveLoan('${item.id}')" class="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Guardar préstamo</button>
+          </div>
+        </div>
+      `);
+    };
+
+    window.saveLoan = async (id) => {
+      const item = state.items.find(i => i.id === id);
+      const person = document.getElementById('loan-person').value.trim();
+      const dueDate = document.getElementById('loan-date').value;
+      if (!item || !person) return;
+      item.loan = { person, dueDate };
+      await saveItemToCloud(item);
+      closeModal();
+      showToast(`Préstamo registrado a ${person}`, 'success');
+    };
+
+    window.clearLoan = async (id) => {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      delete item.loan;
+      await saveItemToCloud(item);
+      closeModal();
+      showToast('Devolución registrada', 'success');
+    };
+
+    window.openReceiptModal = (id) => {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      openModal(`
+        <div class="space-y-3">
+          <div class="flex justify-between items-center"><h3 class="font-extrabold text-base">Comprobante / Factura</h3><button onclick="closeModal()">✕</button></div>
+          ${item.receiptImage ? `<img src="${item.receiptImage}" class="w-full rounded-2xl border border-slate-200" />` : `<div class="p-8 text-center rounded-2xl bg-slate-50 dark:bg-slate-800 text-xs text-slate-400">No hay foto adjunta. Puedes subirla editando el objeto.</div>`}
+        </div>
+      `);
+    };
+
+    window.openMicroInsuranceModal = () => {
+      const items = state.items.filter(i => i.status !== 'Vendido');
+      if (!items.length) return showToast('Añade un objeto primero', 'error');
+      openModal(`
+        <div class="space-y-3">
+          <h3 class="font-extrabold text-lg">Activar Micro-Seguro</h3>
+          <select id="ins-item" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-sm">
+            ${items.map(i => `<option value="${i.id}">${escapeHtml(i.name)}</option>`).join('')}
+          </select>
+          <input id="ins-days" type="number" min="1" max="30" value="7" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-sm" />
+          <button onclick="activateMicroPolicy()" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Contratar cobertura (1,50 €/día)</button>
+        </div>
+      `);
+    };
+
+    window.activateMicroPolicy = async () => {
+      const id = document.getElementById('ins-item').value;
+      const days = Math.max(1, Number(document.getElementById('ins-days').value) || 7);
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      await savePolicyToCloud({ id: 'pol-' + Date.now(), itemId: id, itemName: item.name, days, cost: +(days * 1.5).toFixed(2), createdAt: daysAgo(0) });
+      closeModal();
+      showToast('Micro-póliza activada', 'success');
+    };
+
+    window.handleGoogleLogin = async () => {
+      if (!auth) return showToast('Firebase no disponible en este entorno', 'error');
+      try {
+        await signInWithPopup(auth, new GoogleAuthProvider());
+        showToast('Sesión iniciada con Google', 'success');
+      } catch (e) {
+        showToast('Autoriza este dominio en Firebase Auth → Settings', 'error');
+      }
+    };
+
+    window.handleGoogleLogout = async () => {
+      if (!auth) return;
+      await signOut(auth);
+      await signInAnonymously(auth);
+      showToast('Sesión cerrada');
+      render();
+    };
+
+    window.generateHouseholdCode = () => {
+      const code = 'HOGAR-' + Math.floor(1000 + Math.random() * 9000);
+      const input = document.getElementById('hh-code-input');
+      if (input) input.value = code;
+    };
+
+    window.saveHouseholdCode = async () => {
+      const code = (document.getElementById('hh-code-input')?.value || '').trim().toUpperCase();
+      state.settings.householdCode = code;
+      await saveSettingsToCloud();
+      subscribeHousehold();
+      showToast(code ? `Conectado a ${code}` : 'Hogar Compartido desconectado', 'success');
+    };
+
+    window.verifyPassportById = async () => {
+      let raw = (document.getElementById('verify-passport-input')?.value || '').trim();
+      if (!raw) return;
+      const id = raw.includes('#passport=') ? raw.split('#passport=')[1] : raw;
+      const localMatch = state.items.find(i => i.id === id);
+      if (localMatch) { openPublicBuyerView(id); return; }
+      if (db) {
+        try {
+          const snap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'passports', id));
+          if (snap.exists()) { openPublicBuyerView(id, snap.data()); return; }
+        } catch {}
+      }
+      showToast('Pasaporte no encontrado', 'error');
+    };
+
+    window.exportInsurancePDF = () => {
+      const { jsPDF } = window.jspdf || {};
+      if (!jsPDF) return showToast('Librería PDF cargando...', 'error');
+      const docPdf = new jsPDF();
+      const active = state.items.filter(i => i.status !== 'Vendido');
+      const total = active.reduce((s, i) => s + (Number(i.price) || 0), 0);
+      docPdf.setFontSize(18);
+      docPdf.text('Ownly — Inventario Certificado para Seguro de Hogar', 14, 20);
+      docPdf.setFontSize(10);
+      docPdf.text(`Fecha: ${new Date().toLocaleDateString('es-ES')} · Valor de compra declarado: ${formatEUR(total, false)}`, 14, 28);
+      docPdf.autoTable({
+        startY: 34,
+        head: [['Producto', 'Categoría', 'Tienda', 'Fecha', 'Nº Serie', 'Precio']],
+        body: active.map(i => [i.name, i.category, i.store || '—', formatDateES(i.purchaseDate), i.serialNumber || '—', formatEUR(i.price, false)])
+      });
+      docPdf.save('Ownly-Informe-Seguro.pdf');
+      showToast('PDF descargado', 'success');
+    };
+
+    window.exportJSON = () => {
+      const blob = new Blob([JSON.stringify({ items: state.items, policies: state.policies, settings: state.settings }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'ownly-backup.json';
+      a.click();
+    };
+
+    window.exportCSV = () => {
+      const rows = [['Nombre', 'Modelo', 'Categoría', 'Tienda', 'Precio', 'Compra', 'Nº Serie', 'Estado']];
+      state.items.forEach(i => rows.push([i.name, i.brandModel || '', i.category, i.store || '', i.price, i.purchaseDate, i.serialNumber || '', i.status || 'Activo']));
+      const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = 'ownly-inventario.csv';
+      a.click();
+    };
+
+    window.importJSON = (ev) => {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = async () => {
+        try {
+          const data = JSON.parse(r.result);
+          if (Array.isArray(data.items)) {
+            for (const it of data.items) await saveItemToCloud(it);
+            showToast('Backup importado correctamente', 'success');
+          }
+        } catch { showToast('Archivo JSON inválido', 'error'); }
+      };
+      r.readAsText(file);
+    };
+
+    window.clearDemoData = async () => {
+      const ids = state.items.map(i => i.id);
+      state.settings.demoCleared = true;
+      await saveSettingsToCloud();
+      for (const id of ids) await deleteItemFromCloud(id);
+      showToast('Inventario vaciado. ¡Listo para tus compras reales!', 'success');
+      navigate('home');
+    };
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      document.getElementById('pwa-install-sidebar-btn')?.classList.remove('hidden');
+    });
+
+    window.triggerPWAInstall = async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+    };
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+      if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+        e.preventDefault();
+        document.getElementById('global-search-input')?.focus();
+      }
+    });
+
+    // =========================================================================
+    // 9. ARRANQUE INICIAL
+    // =========================================================================
+    loadLocalState();
+    render();
+    initCloud();
+
+    if (window.location.hash.startsWith('#passport=')) {
+      const pid = window.location.hash.replace('#passport=', '');
+      setTimeout(() => {
+        const local = state.items.find(i => i.id === pid);
+        if (local) openPublicBuyerView(pid);
+      }, 600);
+    }
+  </script>
+</body>
+</html>
