@@ -1,4 +1,4 @@
-    <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es" class="light">
 <head>
   <meta charset="UTF-8" />
@@ -131,6 +131,10 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
     :focus-visible { outline: 2px solid #1246CC; outline-offset: 2px; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .pro-card { transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease; }
+    .pro-card:hover { transform: translateY(-1px); box-shadow: 0 12px 28px -12px rgba(15, 23, 42, 0.12); }
+    html.dark .pro-card:hover { box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.45); }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.4); border-radius: 9999px; }
   </style>
@@ -732,6 +736,352 @@
     let activeDepChart = null, activeCatChart = null;
     const sessionFallbackAccounts = new Map();
 
+    // =========================================================================
+    // PERSISTENCIA REAL EN LOCALSTORAGE (CUENTAS, SESIÓN Y DATOS POR USUARIO)
+    // =========================================================================
+    const OWNLY_STORAGE_KEYS = {
+      ACCOUNTS: 'ownly_accounts_v2',
+      SESSION: 'ownly_session_v2',
+      DATA_PREFIX: 'ownly_user_data_v2_'
+    };
+
+    function safeStorageGet(key, fallback = null) {
+      try {
+        const raw = window.localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch { return fallback; }
+    }
+
+    function safeStorageSet(key, value) {
+      try {
+        window.localStorage.setItem(key, JSON.stringify(value));
+        return true;
+      } catch { return false; }
+    }
+
+    function safeStorageRemove(key) {
+      try { window.localStorage.removeItem(key); } catch {}
+    }
+
+    function loadPersistedAccounts() {
+      const saved = safeStorageGet(OWNLY_STORAGE_KEYS.ACCOUNTS, {});
+      if (saved && typeof saved === 'object') {
+        Object.entries(saved).forEach(([uname, acc]) => {
+          if (acc && acc.username && acc.hash) sessionFallbackAccounts.set(uname, acc);
+        });
+      }
+    }
+
+    function savePersistedAccount(acc) {
+      if (!acc || !acc.username) return;
+      sessionFallbackAccounts.set(acc.username, acc);
+      const all = safeStorageGet(OWNLY_STORAGE_KEYS.ACCOUNTS, {}) || {};
+      all[acc.username] = acc;
+      safeStorageSet(OWNLY_STORAGE_KEYS.ACCOUNTS, all);
+    }
+
+    function persistActiveSession(session, remember = true) {
+      if (!session) {
+        safeStorageRemove(OWNLY_STORAGE_KEYS.SESSION);
+        try { window.sessionStorage.removeItem(OWNLY_STORAGE_KEYS.SESSION); } catch {}
+        return;
+      }
+      const payload = { ...session, remember: Boolean(remember), savedAt: new Date().toISOString() };
+      if (remember) {
+        safeStorageSet(OWNLY_STORAGE_KEYS.SESSION, payload);
+        try { window.sessionStorage.removeItem(OWNLY_STORAGE_KEYS.SESSION); } catch {}
+      } else {
+        safeStorageRemove(OWNLY_STORAGE_KEYS.SESSION);
+        try { window.sessionStorage.setItem(OWNLY_STORAGE_KEYS.SESSION, JSON.stringify(payload)); } catch {}
+      }
+    }
+
+    function restorePersistedSession() {
+      const fromLocal = safeStorageGet(OWNLY_STORAGE_KEYS.SESSION, null);
+      if (fromLocal && fromLocal.username && fromLocal.uid) return fromLocal;
+      try {
+        const rawSess = window.sessionStorage.getItem(OWNLY_STORAGE_KEYS.SESSION);
+        const fromSess = rawSess ? JSON.parse(rawSess) : null;
+        if (fromSess && fromSess.username && fromSess.uid) return fromSess;
+      } catch {}
+      return null;
+    }
+
+    function saveUserDataLocally() {
+      const uid = getCloudUserScopeId();
+      if (!uid) return;
+      safeStorageSet(OWNLY_STORAGE_KEYS.DATA_PREFIX + uid, {
+        personalItems: state.personalItems || [],
+        householdItems: state.householdItems || [],
+        policies: state.policies || [],
+        settings: state.settings || {},
+        marketFavorites: state.marketFavorites || [],
+        marketListings: (state.marketListings || []).filter(m => m.sellerUid === uid),
+        updatedAt: new Date().toISOString()
+      });
+    }
+
+    function loadUserDataLocally(uid) {
+      if (!uid) return false;
+      const saved = safeStorageGet(OWNLY_STORAGE_KEYS.DATA_PREFIX + uid, null);
+      if (!saved || typeof saved !== 'object') return false;
+      if (Array.isArray(saved.personalItems)) state.personalItems = saved.personalItems;
+      if (Array.isArray(saved.householdItems)) state.householdItems = saved.householdItems;
+      if (Array.isArray(saved.policies)) state.policies = saved.policies;
+      if (saved.settings && typeof saved.settings === 'object') {
+        state.settings = { ...state.settings, ...saved.settings };
+      }
+      if (Array.isArray(saved.marketFavorites)) state.marketFavorites = saved.marketFavorites;
+      if (Array.isArray(saved.marketListings) && saved.marketListings.length) {
+        const existingIds = new Set(state.marketListings.map(m => m.id));
+        saved.marketListings.forEach(m => { if (!existingIds.has(m.id)) state.marketListings.push(m); });
+      }
+      applyTheme();
+      mergeAllItems();
+      return true;
+    }
+
+    // =========================================================================
+    // INTELIGENCIA DE MARCAS Y MERCADO REAL (PVP BASE, DEVOLUCIÓN Y RETENCIÓN)
+    // =========================================================================
+    const BRAND_MARKET_PROFILES = {
+      Apple: {
+        name: 'Apple',
+        aliases: ['apple', 'iphone', 'ipad', 'macbook', 'imac', 'airpods', 'apple watch', 'mac mini', 'mac studio'],
+        returnDays: 14,
+        returnPolicyLabel: '14 días (Apple Store / distribuidor)',
+        retentionMult: 0.78,
+        liquidity: 'Muy alta',
+        avgDaysToSell: '3–6 días',
+        marketplaces: 'BackMarket / Wallapop',
+        badgeCls: 'bg-slate-900 text-white dark:bg-white dark:text-slate-900',
+        basePrices: {
+          'Smartphone': 959, 'Portátil': 1499, 'Tablet': 599, 'Auriculares': 279,
+          'Smartwatch / Pulsera': 449, 'Ordenador de sobremesa': 1399, 'Funda / Accesorio móvil': 59,
+          'Cargador / Cable / Batería': 49
+        }
+      },
+      Samsung: {
+        name: 'Samsung',
+        aliases: ['samsung', 'galaxy', 'qled', 'odyssey'],
+        returnDays: 14,
+        returnPolicyLabel: '14 días (Samsung.com / UE)',
+        retentionMult: 1.05,
+        liquidity: 'Alta',
+        avgDaysToSell: '7–12 días',
+        marketplaces: 'Wallapop / Milanuncios',
+        badgeCls: 'bg-blue-700 text-white',
+        basePrices: {
+          'Smartphone': 849, 'Tablet': 599, 'Televisor': 899, 'Auriculares': 199,
+          'Smartwatch / Pulsera': 319, 'Monitor': 399, 'Electrodoméstico grande': 699
+        }
+      },
+      Xiaomi: {
+        name: 'Xiaomi',
+        aliases: ['xiaomi', 'redmi', 'poco', 'mi band', 'roborock'],
+        returnDays: 14,
+        returnPolicyLabel: '14 días (Mi Store / UE)',
+        retentionMult: 1.18,
+        liquidity: 'Alta',
+        avgDaysToSell: '8–14 días',
+        marketplaces: 'Wallapop / CashConverters',
+        badgeCls: 'bg-orange-600 text-white',
+        basePrices: {
+          'Smartphone': 449, 'Patinete eléctrico': 499, 'Aspiradora / Robot limpieza': 399,
+          'Tablet': 329, 'Smartwatch / Pulsera': 129, 'Auriculares': 79, 'Televisor': 449
+        }
+      },
+      Sony: {
+        name: 'Sony',
+        aliases: ['sony', 'playstation', 'ps5', 'ps4', 'dualsense', 'bravia', 'alpha', 'wh-1000', 'wf-1000'],
+        returnDays: 30,
+        returnPolicyLabel: '30 días (Sony Store)',
+        retentionMult: 0.85,
+        liquidity: 'Alta',
+        avgDaysToSell: '5–10 días',
+        marketplaces: 'MPB / Wallapop / CEX',
+        badgeCls: 'bg-indigo-700 text-white',
+        basePrices: {
+          'Consola': 549, 'Mando / Accesorio gaming': 75, 'Auriculares': 349,
+          'Cámara / Fotografía': 1899, 'Televisor': 1199, 'Altavoz / Barra de sonido': 399
+        }
+      },
+      Dyson: {
+        name: 'Dyson',
+        aliases: ['dyson', 'supersonic', 'airwrap', 'v15', 'v12', 'v11', 'v8', 'gen5'],
+        returnDays: 30,
+        returnPolicyLabel: '30 días (prueba oficial Dyson)',
+        retentionMult: 0.82,
+        liquidity: 'Alta',
+        avgDaysToSell: '5–9 días',
+        marketplaces: 'Wallapop / Refurbished',
+        badgeCls: 'bg-fuchsia-700 text-white',
+        basePrices: {
+          'Aspiradora / Robot limpieza': 649, 'Cuidado personal / Secador': 449, 'Climatización / Purificador': 599
+        }
+      },
+      Nintendo: {
+        name: 'Nintendo',
+        aliases: ['nintendo', 'switch', 'joy-con', 'oled switch'],
+        returnDays: 14,
+        returnPolicyLabel: '14 días (My Nintendo Store)',
+        retentionMult: 0.76,
+        liquidity: 'Muy alta',
+        avgDaysToSell: '3–5 días',
+        marketplaces: 'Wallapop / CEX / Eneba',
+        badgeCls: 'bg-red-600 text-white',
+        basePrices: { 'Consola': 329, 'Mando / Accesorio gaming': 79, 'Videojuego': 59 }
+      },
+      Nike: {
+        name: 'Nike',
+        aliases: ['nike', 'air force', 'jordan', 'air max', 'dunk'],
+        returnDays: 30,
+        returnPolicyLabel: '30 días (60d Nike Members)',
+        retentionMult: 1.04,
+        liquidity: 'Alta',
+        avgDaysToSell: '6–12 días',
+        marketplaces: 'Vinted / StockX',
+        badgeCls: 'bg-zinc-900 text-white dark:bg-zinc-200 dark:text-zinc-900',
+        basePrices: { 'Zapatillas / Calzado': 135, 'Ropa / Moda': 75, 'Equipamiento deportivo': 95 }
+      },
+      Adidas: {
+        name: 'Adidas',
+        aliases: ['adidas', 'yeezy', 'ultraboost', 'samba', 'gazelle'],
+        returnDays: 30,
+        returnPolicyLabel: '30 días (Adidas oficial)',
+        retentionMult: 1.08,
+        liquidity: 'Alta',
+        avgDaysToSell: '7–14 días',
+        marketplaces: 'Vinted / Wallapop',
+        badgeCls: 'bg-slate-800 text-white',
+        basePrices: { 'Zapatillas / Calzado': 120, 'Ropa / Moda': 68, 'Equipamiento deportivo': 85 }
+      },
+      "De'Longhi": {
+        name: "De'Longhi",
+        aliases: ["de'longhi", 'delonghi', 'magnifica', 'dedica', 'dinamica'],
+        returnDays: 30,
+        returnPolicyLabel: '30 días (tienda oficial)',
+        retentionMult: 0.88,
+        liquidity: 'Media-alta',
+        avgDaysToSell: '8–15 días',
+        marketplaces: 'Wallapop / eBay',
+        badgeCls: 'bg-sky-800 text-white',
+        basePrices: { 'Cafetera': 499, 'Climatización / Purificador': 349 }
+      },
+      Vorwerk: {
+        name: 'Vorwerk',
+        aliases: ['vorwerk', 'thermomix', 'tm6', 'tm5', 'kobold'],
+        returnDays: 30,
+        returnPolicyLabel: '30 días (derecho desistimiento)',
+        retentionMult: 0.75,
+        liquidity: 'Muy alta',
+        avgDaysToSell: '4–8 días',
+        marketplaces: 'Wallapop / Milanuncios',
+        badgeCls: 'bg-emerald-700 text-white',
+        basePrices: { 'Robot de cocina': 1399, 'Aspiradora / Robot limpieza': 899 }
+      },
+      LG: {
+        name: 'LG',
+        aliases: ['lg ', 'oled evo', 'lg oled', 'ultragear', 'gram'],
+        returnDays: 14,
+        returnPolicyLabel: '14 días (LG España)',
+        retentionMult: 1.04,
+        liquidity: 'Media',
+        avgDaysToSell: '10–18 días',
+        marketplaces: 'Wallapop / Milanuncios',
+        badgeCls: 'bg-rose-700 text-white',
+        basePrices: { 'Televisor': 1099, 'Monitor': 379, 'Electrodoméstico grande': 649, 'Portátil': 1299 }
+      },
+      Bosch: {
+        name: 'Bosch',
+        aliases: ['bosch', 'serie 6', 'serie 8', 'ixolino'],
+        returnDays: 30,
+        returnPolicyLabel: '30 días (Bosch Home)',
+        retentionMult: 0.96,
+        liquidity: 'Media',
+        avgDaysToSell: '10–16 días',
+        marketplaces: 'Wallapop / Milanuncios',
+        badgeCls: 'bg-cyan-800 text-white',
+        basePrices: { 'Electrodoméstico grande': 649, 'Herramienta / Bricolaje': 189, 'Cafetera': 429 }
+      },
+      Canon: {
+        name: 'Canon',
+        aliases: ['canon', 'eos ', 'powershot', 'rf '],
+        returnDays: 30,
+        returnPolicyLabel: '30 días (Canon Store)',
+        retentionMult: 0.84,
+        liquidity: 'Alta',
+        avgDaysToSell: '6–12 días',
+        marketplaces: 'MPB / Wallapop',
+        badgeCls: 'bg-red-700 text-white',
+        basePrices: { 'Cámara / Fotografía': 1499, 'Impresora / Escáner': 189 }
+      },
+      Garmin: {
+        name: 'Garmin',
+        aliases: ['garmin', 'fenix', 'forerunner', 'epix', 'edge '],
+        returnDays: 30,
+        returnPolicyLabel: '30 días (Garmin.com)',
+        retentionMult: 0.83,
+        liquidity: 'Alta',
+        avgDaysToSell: '5–10 días',
+        marketplaces: 'Wallapop / Tuvalum',
+        badgeCls: 'bg-sky-700 text-white',
+        basePrices: { 'Smartwatch / Pulsera': 549, 'Bicicleta / Ciclismo': 399 }
+      },
+      Cosori: {
+        name: 'Cosori',
+        aliases: ['cosori', 'dual blaze', 'turboblaze'],
+        returnDays: 30,
+        returnPolicyLabel: '30 días (Amazon / Cosori)',
+        retentionMult: 1.12,
+        liquidity: 'Alta',
+        avgDaysToSell: '7–12 días',
+        marketplaces: 'Wallapop',
+        badgeCls: 'bg-amber-700 text-white',
+        basePrices: { 'Freidora de aire': 139 }
+      },
+      'Genérica': {
+        name: 'Genérica',
+        aliases: [],
+        returnDays: 14,
+        returnPolicyLabel: '14 días (mínimo legal UE)',
+        retentionMult: 1.28,
+        liquidity: 'Baja',
+        avgDaysToSell: '18–30 días',
+        marketplaces: 'Segunda mano general',
+        badgeCls: 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200',
+        basePrices: {}
+      }
+    };
+
+    function detectBrandProfile(item) {
+      const explicitBrand = String(item?.brand || '').trim();
+      if (explicitBrand && BRAND_MARKET_PROFILES[explicitBrand]) {
+        return BRAND_MARKET_PROFILES[explicitBrand];
+      }
+      const haystack = normalizeSearchText(`${explicitBrand} ${item?.brandModel || ''} ${item?.name || ''}`);
+      for (const [key, prof] of Object.entries(BRAND_MARKET_PROFILES)) {
+        if (key === 'Genérica') continue;
+        if (prof.aliases.some(alias => haystack.includes(normalizeSearchText(alias)))) {
+          return prof;
+        }
+      }
+      return BRAND_MARKET_PROFILES['Genérica'];
+    }
+
+    function estimateBrandBasePrice(brandProfile, productType, itemText = '') {
+      const base = brandProfile?.basePrices?.[productType];
+      if (!base) return null;
+      const t = normalizeSearchText(itemText);
+      let mult = 1.0;
+      if (/(pro max|ultra|studio|1tb|2tb)/.test(t)) mult *= 1.32;
+      else if (/(pro|512gb|oled|evo|max)/.test(t)) mult *= 1.15;
+      else if (/(mini|lite|se|air|128gb)/.test(t)) mult *= 0.88;
+      return Math.round(base * mult);
+    }
+
+    loadPersistedAccounts();
+
     const state = {
       publicPassportId: null,
       publicPassportData: null,
@@ -755,10 +1105,12 @@
       filterSpace: 'Todos',
       filterCategory: 'Todas',
       filterProductType: 'Todos',
+      filterBrand: 'Todas',
       marketTab: 'explore',
       marketSearch: '',
       marketCategory: 'Todas',
       marketProductType: 'Todos',
+      marketBrandFilter: 'Todas',
       marketGroupFilter: 'Todos',
       marketProvinceFilter: 'Todas',
       marketShippingOnly: false,
@@ -1323,7 +1675,7 @@
         familyGroup,
         exactSkuKey: obj.exactSkuKey || detected.exactSkuKey || slugifyKey(familyGroup),
         exactVariant: obj.exactVariant || detected.exactVariant || '',
-        brand: obj.brand || detected.brand || '',
+        brand: (obj.brand && BRAND_MARKET_PROFILES[obj.brand]) ? obj.brand : detectBrandProfile(obj).name,
         condition: obj.condition || 'Buen estado',
         usageLevel: obj.usageLevel || 'Moderado',
         hasOriginalBox: obj.hasOriginalBox !== undefined ? Boolean(obj.hasOriginalBox) : true,
@@ -1336,7 +1688,8 @@
     function getWarrantyInfo(item) {
       const purchase = new Date((item.purchaseDate || daysAgo(0)) + 'T00:00:00');
       const months = Number(item.warrantyMonths) || 36;
-      const returnDays = Number(item.returnDays) || 30;
+      const brandProfile = detectBrandProfile(item);
+      const returnDays = Number(item.returnDays) > 0 ? Number(item.returnDays) : (brandProfile.returnDays || 14);
       const warrantyEnd = new Date(purchase);
       warrantyEnd.setMonth(warrantyEnd.getMonth() + months);
       const returnEnd = new Date(purchase);
@@ -1350,6 +1703,8 @@
       const progressPct = Math.min(100, Math.max(0, Math.round((elapsedMs / totalMs) * 100)));
 
       return {
+        returnDays,
+        returnPolicyLabel: brandProfile.returnPolicyLabel,
         warrantyEndStr: warrantyEnd.toISOString().split('T')[0],
         returnEndStr: returnEnd.toISOString().split('T')[0],
         daysLeft,
@@ -1367,11 +1722,16 @@
     function calculateOptimalPrice(item, excludeMarketId = null) {
       const enriched = ensureMetadata(item);
       const typeMeta = getProductTypeMeta(enriched.productType, enriched.category);
-      const depRate = typeMeta.depRate;
+      const brandProfile = detectBrandProfile(enriched);
+      const depRate = Math.min(0.45, Math.max(0.06, typeMeta.depRate * (brandProfile.retentionMult || 1.0)));
 
       const rawOrig = Number(enriched.price ?? enriched.originalPrice ?? 0);
       const hasOriginalPrice = Number.isFinite(rawOrig) && rawOrig > 0;
-      const baseNewPrice = hasOriginalPrice ? rawOrig : 0;
+      const estimatedMarketBase = (!hasOriginalPrice && brandProfile.name !== 'Genérica')
+        ? estimateBrandBasePrice(brandProfile, enriched.productType, `${enriched.name || ''} ${enriched.brandModel || ''} ${enriched.exactVariant || ''}`)
+        : null;
+      const baseNewPrice = hasOriginalPrice ? rawOrig : (estimatedMarketBase || 0);
+      const hasEffectiveBase = baseNewPrice > 0;
 
       const purchaseDateStr = enriched.purchaseDate || daysAgo(0);
       const purchase = new Date(purchaseDateStr + 'T00:00:00');
@@ -1418,7 +1778,7 @@
 
       let algoValue = null;
       let baseDepreciated = null;
-      if (hasOriginalPrice) {
+      if (hasEffectiveBase) {
         baseDepreciated = baseNewPrice * openDrop * depFactor;
         const algoRaw = baseDepreciated * condMult * usageMult * boxMult * warrantyMult * battMult * careMult;
         const floor = Math.max(1, baseNewPrice * 0.18);
@@ -1492,11 +1852,14 @@
         else if (exactSoldAvg !== null) sourceLabel = 'Ventas reales del SKU exacto';
         else if (exactAskAvg !== null && algoValue !== null) sourceLabel = 'SKU exacto + Multivariable';
         else if (exactAskAvg !== null) sourceLabel = 'Comparables del SKU exacto';
-        else sourceLabel = `Curva ${enriched.productType} (${Math.round(depRate * 100)}%/año)`;
+        else if (!hasOriginalPrice && estimatedMarketBase) sourceLabel = `PVP ref. ${brandProfile.name} (${estimatedMarketBase}€) · ${brandProfile.marketplaces}`;
+        else sourceLabel = `Curva ${brandProfile.name} · ${enriched.productType} (${Math.round(depRate * 100)}%/año)`;
       }
 
+      const brandRetentionPct = Math.round((1 - (brandProfile.retentionMult || 1)) * 100);
       const factors = [
-        { label: `Antigüedad (${ageMonths} ${ageMonths === 1 ? 'mes' : 'meses'})`, detail: `Desgaste propio de ${enriched.productType} (${Math.round(depRate * 100)}%/año)`, impactPct: agePct },
+        { label: `Marca: ${brandProfile.name}`, detail: `Liquidez ${brandProfile.liquidity} (${brandProfile.avgDaysToSell}) · ${brandProfile.marketplaces}`, impactPct: brandRetentionPct },
+        { label: `Antigüedad (${ageMonths} ${ageMonths === 1 ? 'mes' : 'meses'})`, detail: `Desgaste real ${brandProfile.name} / ${enriched.productType} (${Math.round(depRate * 100)}%/año)`, impactPct: agePct },
         { label: `Estado: ${cond}`, detail: 'Aspecto y conservación exterior', impactPct: condPct },
         { label: `Uso: ${usage}`, detail: 'Intensidad de utilización', impactPct: usagePct },
         { label: 'Garantía', detail: w.isActive ? `Activa (${w.daysLeft}d)` : 'Finalizada', impactPct: warrantyPct },
@@ -1506,6 +1869,12 @@
       if (repairsCount > 0) factors.push({ label: `Cuidados (${repairsCount})`, detail: 'Historial en Pasaporte Ownly', impactPct: carePct });
 
       return {
+        brand: brandProfile.name,
+        brandProfile,
+        estimatedMarketBase,
+        liquidity: brandProfile.liquidity,
+        avgDaysToSell: brandProfile.avgDaysToSell,
+        marketplaces: brandProfile.marketplaces,
         productType: enriched.productType,
         category: enriched.category,
         modelGroup: enriched.familyGroup,
@@ -1914,19 +2283,19 @@
               if (sessionFallbackAccounts.has(username)) { state.authError = `El usuario @${username} ya existe en esta sesión.`; return; }
               try { if (!auth.currentUser) { const anon = await signInAnonymously(auth); currentUser = anon.user; } } catch {}
               const uid = currentUser?.uid || ('sess-' + username + '-' + Date.now().toString(36));
-              sessionFallbackAccounts.set(username, { username, displayName, saltHex, hash, uid });
-              session = { username, displayName, uid, authSource: 'session-memory', loginAt: new Date().toISOString() };
-              state.authInfo = 'Modo de prueba activo: activa "Email/Contraseña" en Firebase Console para persistencia completa.';
+              savePersistedAccount({ username, displayName, saltHex, hash, uid });
+              session = { username, displayName, uid, authSource: 'local-persistent', loginAt: new Date().toISOString() };
             } else throw fbErr;
           }
         } else {
           const saltHex = randomSaltHex();
           const hash = await pbkdf2Hash(password, saltHex);
           const uid = 'local-' + username + '-' + Date.now().toString(36);
-          sessionFallbackAccounts.set(username, { username, displayName, saltHex, hash, uid });
-          session = { username, displayName, uid, authSource: 'session-memory', loginAt: new Date().toISOString() };
+          savePersistedAccount({ username, displayName, saltHex, hash, uid });
+          session = { username, displayName, uid, authSource: 'local-persistent', loginAt: new Date().toISOString() };
         }
         state.activeSession = session;
+        persistActiveSession(session, remember);
         await enterAuthenticatedApp();
         showToast(`¡Bienvenido, @${username}! Cuenta creada.`, 'success');
       } catch (err) {
@@ -1956,6 +2325,7 @@
             const cred = await signInWithEmailAndPassword(auth, usernameToFirebaseEmail(username), password);
             currentUser = cred.user;
             state.activeSession = { username, displayName: cred.user.displayName || username, uid: cred.user.uid, authSource: 'firebase-password', loginAt: new Date().toISOString() };
+            persistActiveSession(state.activeSession, remember);
             await enterAuthenticatedApp();
             showToast(`Sesión iniciada como @${username}`, 'success');
             return;
@@ -1970,7 +2340,8 @@
         const memAcc = sessionFallbackAccounts.get(username);
         if (!memAcc) { state.authError = `No encontramos @${username}. Crea una cuenta primero o activa Email/Contraseña en Firebase Console.`; return; }
         if ((await pbkdf2Hash(password, memAcc.saltHex)) !== memAcc.hash) { state.authError = 'Contraseña incorrecta.'; return; }
-        state.activeSession = { username, displayName: memAcc.displayName, uid: memAcc.uid, authSource: 'session-memory', loginAt: new Date().toISOString() };
+        state.activeSession = { username, displayName: memAcc.displayName, uid: memAcc.uid, authSource: 'local-persistent', loginAt: new Date().toISOString() };
+        persistActiveSession(state.activeSession, remember);
         await enterAuthenticatedApp();
         showToast(`Sesión iniciada como @${username}`, 'success');
       } finally {
@@ -1981,6 +2352,7 @@
 
     window.handleLogoutAccount = async () => {
       stopCloudListeners();
+      persistActiveSession(null);
       state.activeSession = null;
       state.items = []; state.personalItems = []; state.householdItems = []; state.policies = []; state.marketFavorites = [];
       state.view = 'home'; state.authTab = 'login'; state.authError = ''; state.authInfo = '';
@@ -2163,6 +2535,7 @@
     }
 
     async function enterAuthenticatedApp() {
+      loadUserDataLocally(getCloudUserScopeId());
       renderAuthGate(); applyBrandLogos(); updateCloudBadges(); render();
       if (db && currentUser) {
         try {
@@ -2185,6 +2558,7 @@
       if (state.lensfix.selectedItemId && !state.items.some(i => i.id === state.lensfix.selectedItemId)) {
         state.lensfix.selectedItemId = ''; state.lensfix.customResult = null; state.lensfix.customImage = null;
       }
+      if (state.activeSession) saveUserDataLocally();
       if (state.activeSession && ['home', 'detail', 'alerts', 'lensfix'].includes(state.view)) render();
       else updateNavHighlights();
     }
@@ -2711,7 +3085,7 @@ Devuelve JSON: { "optimalPrice": number, "fastSalePrice": number, "maxFairPrice"
       const isSold = enriched.status === 'Vendido';
 
       return `
-        <div role="button" tabindex="0" data-action="open-detail" data-id="${escapeHtml(enriched.id)}" class="cursor-pointer group bg-white dark:bg-[#0F172A] border border-slate-200/90 dark:border-slate-800 hover:border-brand-600 dark:hover:border-brand-400 rounded-3xl p-4 transition-all flex flex-col justify-between gap-3">
+        <div role="button" tabindex="0" data-action="open-detail" data-id="${escapeHtml(enriched.id)}" class="pro-card cursor-pointer group bg-white dark:bg-[#0F172A] border border-slate-200/90 dark:border-slate-800 hover:border-brand-600 dark:hover:border-brand-400 rounded-3xl p-4 flex flex-col justify-between gap-3">
           <div class="flex items-start justify-between gap-2">
             <div class="flex items-center gap-3 min-w-0">
               <div class="w-11 h-11 rounded-2xl ${typeMeta.bg} ${typeMeta.color} flex items-center justify-center shrink-0">
@@ -2730,10 +3104,12 @@ Devuelve JSON: { "optimalPrice": number, "fastSalePrice": number, "maxFairPrice"
           </div>
 
           <div class="flex flex-wrap gap-1.5 text-[11px] font-bold">
+            <span class="px-2 py-0.5 rounded-lg ${opt.brandProfile.badgeCls}">${escapeHtml(opt.brand)}</span>
             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg ${typeMeta.bg} ${typeMeta.color}">
               <i data-lucide="${typeMeta.icon}" class="w-3 h-3"></i>${escapeHtml(enriched.productType)}
             </span>
             <span class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">${escapeHtml(opt.familyGroup)}</span>
+            ${w.isReturnActive ? `<span class="px-2 py-0.5 rounded-lg bg-brand-50 dark:bg-brand-500/15 text-brand-700 dark:text-brand-400">Dev. ${w.returnDaysLeft}d</span>` : ''}
             ${opt.comparablesCount ? `<span class="px-2 py-0.5 rounded-lg bg-accent-50 dark:bg-accent-500/15 text-accent-600 dark:text-accent-400">${opt.comparablesCount} SKU iguales</span>` : ''}
           </div>
 
@@ -2746,7 +3122,7 @@ Devuelve JSON: { "optimalPrice": number, "fastSalePrice": number, "maxFairPrice"
 
           <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
             <span class="text-slate-500 dark:text-slate-400">${escapeHtml(enriched.condition)} · ${opt.ageMonths}m</span>
-            <span class="font-extrabold text-right">${isSold ? `Vend. ${formatEUR(enriched.soldPrice)}` : `<span class="text-[11px] font-bold text-slate-500 mr-1">Óptimo</span>${formatEUR(opt.optimalPrice)} <span class="text-[11px] font-normal text-slate-500">/ ${formatEUR(enriched.price)}</span>`}</span>
+            <span class="font-extrabold text-right tabular-nums">${isSold ? `Vend. ${formatEUR(enriched.soldPrice)}` : `<span class="text-[11px] font-bold text-slate-500 mr-1">Óptimo</span>${formatEUR(opt.optimalPrice)} <span class="text-[11px] font-normal text-slate-500">/ ${formatEUR(enriched.price)}</span>`}</span>
           </div>
         </div>
       `;
@@ -2759,7 +3135,8 @@ Devuelve JSON: { "optimalPrice": number, "fastSalePrice": number, "maxFairPrice"
         const matchSpace = state.filterSpace === 'Todos' || i.space === state.filterSpace;
         const matchCat = state.filterCategory === 'Todas' || i.category === state.filterCategory;
         const matchType = state.filterProductType === 'Todos' || i.productType === state.filterProductType;
-        return matchQ && matchSpace && matchCat && matchType;
+        const matchBrand = state.filterBrand === 'Todas' || i.brand === state.filterBrand;
+        return matchQ && matchSpace && matchCat && matchType && matchBrand;
       });
     }
 
@@ -4571,7 +4948,11 @@ Devuelve JSON: { "optimalPrice": number, "fastSalePrice": number, "maxFairPrice"
         { name: 'Nike Air Force 1 → Zapatillas / Calzado', ok: classifyProduct({ name: 'Nike Air Force 1 talla 42' }).productType === 'Zapatillas / Calzado' },
         { name: 'Separación SKU (iPhone 16 Pro Max 1TB ≠ 128GB)', ok: detectExactModelGroup({ name: 'iPhone 16 Pro Max 1TB' }).exactSkuKey !== detectExactModelGroup({ name: 'iPhone 16 128GB' }).exactSkuKey },
         { name: 'Sin sesgo circular askPrice * 1.25', ok: calculateOptimalPrice({ name: 'Objeto sin compra', price: 0, askPrice: 500 }).optimalPrice === null },
-        { name: 'Escape XSS básico HTML', ok: escapeHtml("<script>'\"") === '&lt;script&gt;&#39;&quot;' }
+        { name: 'Escape XSS básico HTML', ok: escapeHtml("<script>'\"") === '&lt;script&gt;&#39;&quot;' },
+        { name: 'Detección de marca Apple vs Dyson', ok: detectBrandProfile({ name: 'iPhone 16 Pro 256GB' }).name === 'Apple' && detectBrandProfile({ name: 'Dyson V15 Detect' }).name === 'Dyson' },
+        { name: 'Devolución diferenciada por marca (Apple 14d ≠ Dyson 30d)', ok: getWarrantyInfo({ name: 'iPhone 16 Pro', purchaseDate: daysAgo(1) }).returnDays === 14 && getWarrantyInfo({ name: 'Dyson V15 Detect', purchaseDate: daysAgo(1) }).returnDays === 30 },
+        { name: 'Retención real diferenciada (Apple > Xiaomi en mismo tipo)', ok: calculateOptimalPrice({ name: 'iPhone 15 128GB', price: 800, purchaseDate: daysAgo(365) }).optimalPrice > calculateOptimalPrice({ name: 'Xiaomi 14 256GB', price: 800, purchaseDate: daysAgo(365) }).optimalPrice },
+        { name: 'PVP base real de marca sin precio de compra', ok: (calculateOptimalPrice({ name: 'Dyson Supersonic HD15', price: 0, purchaseDate: daysAgo(180) }).optimalPrice || 0) > 200 }
       ];
       state.lastSelfCheckResults = checks;
       return checks;
@@ -4582,6 +4963,10 @@ Devuelve JSON: { "optimalPrice": number, "fastSalePrice": number, "maxFairPrice"
       applyBrandLogos();
       applyTheme();
       await initFirebaseSDK();
+      if (!state.activeSession) {
+        const restored = restorePersistedSession();
+        if (restored) state.activeSession = restored;
+      }
       const openedPublic = await checkAndLoadPublicPassportFromHash();
       if (openedPublic) return;
       if (state.activeSession) await enterAuthenticatedApp();
